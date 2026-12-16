@@ -8,7 +8,7 @@
 namespace ktmcore::network {
 enum class State { fresh, opening, open, closed };
 enum class Peer { connecting, connected, closed };
-enum class CloseReason { none, closed, connect, eof, receive, send };
+enum class CloseReason { none, closed, connect, eof, receive, send, timeout };
 
 // The platform owns the peer. The common coordinator submits observations,
 // performs IO and applies returned data. A closed link cannot be reused.
@@ -19,6 +19,10 @@ public:
     void close(CloseReason reason = CloseReason::closed);
     [[nodiscard]] State state() const { return state_; }
     [[nodiscard]] CloseReason reason() const { return reason_; }
+    [[nodiscard]] std::optional<std::uint64_t> deadline() const {
+        if (!started_) return std::nullopt;
+        return *started_ + 15000;
+    }
 
 
     [[nodiscard]] bool submit(std::span<const std::uint8_t> bytes, std::uint64_t wall_ms);

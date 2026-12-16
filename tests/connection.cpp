@@ -44,9 +44,18 @@ void partial_sends() {
             "failed send counted but not timestamped");
     require(link.pending().empty(), "close clears pending queue");
 }
+
+void observable_deadline() {
+    Connection link;
+    require(!link.deadline() && link.open(42, 7) && link.deadline() == 15007, "deadline published");
+    require(link.poll(8, Peer::connected, true) && !link.deadline(), "deadline after first byte");
+    link.close(CloseReason::timeout);
+    require(link.reason() == CloseReason::timeout, "caller-defined timeout");
+}
 } // namespace
 
 int main() {
     first_byte_deadline();
     partial_sends();
+    observable_deadline();
 }

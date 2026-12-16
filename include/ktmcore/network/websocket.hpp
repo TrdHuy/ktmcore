@@ -23,6 +23,7 @@ public:
     [[nodiscard]] bool poll(std::uint64_t now, Peer peer);
     [[nodiscard]] State state() const { return link_.state(); }
     [[nodiscard]] CloseReason reason() const { return link_.reason(); }
+    [[nodiscard]] auto deadline() const { return link_.deadline(); }
 
 private:
     static constexpr std::size_t limit = 1048576;
