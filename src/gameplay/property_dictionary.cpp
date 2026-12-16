@@ -1,9 +1,87 @@
 #include <ktmcore/gameplay/property_dictionary.hpp>
-#include <charconv>
+#include "../text.hpp"
+#include <cstdlib>
+#include <utility>
 #include <cmath>
 #include <limits>
 
 namespace ktmcore::gameplay {
+namespace {
+std::string_view trimmed(std::string_view text) {
+    constexpr auto spaces = " \t\r\n\v\f";
+    const auto start = text.find_first_not_of(spaces);
+    if (start == text.npos) return {};
+    return text.substr(start, text.find_last_not_of(spaces)-start+1);
+}
+
+template<class T> std::optional<T> integer_field(std::string_view field) {
+    auto value = parse_integer(trimmed(field));
+    if (!value || !std::in_range<T>(*value)) return {};
+    return static_cast<T>(*value);
+}
+
+// The pinned client accepts decimal group separators before the fractional part.
+template<class T> std::optional<T> decimal_field(std::string_view field) {
+    field = trimmed(field);
+    if (field.empty()) return {};
+    std::string token;
+    bool integral = true, digit = false;
+    for (char c : field) {
+        if (c == ',') {
+            if (!integral || !digit) return {};
+            continue;
+        }
+        if (c == '.' || c == 'e' || c == 'E') integral = false;
+        if (c >= '0' && c <= '9') digit = true;
+        if (c == 'x' || c == 'X' || c == '(') return {};
+        token += c;
+    }
+    if (!digit) {
+        auto name = std::string_view(token);
+        if (name.starts_with('+') || name.starts_with('-')) name.remove_prefix(1);
+        std::string lower(name);
+        for (char& c : lower) if (c >= 'A' && c <= 'Z') c += 'a'-'A';
+        if (lower != "nan" && lower != "infinity") return {};
+    }
+    char* end = nullptr;
+    T value;
+    if constexpr (std::is_same_v<T,float>) value = std::strtof(token.c_str(),&end);
+    else value = std::strtod(token.c_str(),&end);
+    if (end != token.data()+token.size()) return {};
+    return value;
+}
+} // namespace
+
+std::optional<PropertyDictionary> PropertyDictionary::from_portable_db_string(std::string_view input) {
+    PropertyDictionary result;
+    for (auto segment : split_fields(input,'|')) {
+        const auto fields = split_fields(segment,'_');
+        if (fields.size() != 5) continue;
+        auto key = integer_field<Key>(fields[0]);
+        auto type = integer_field<Key>(fields[1]);
+        if (!key || !type) continue;
+        const auto raw = fields[2];
+        auto store = [&](auto value) { if (value) result.set(*key,*value); };
+        switch (static_cast<PropertyType>(*type)) {
+        case PropertyType::byte: store(integer_field<std::uint8_t>(raw)); break;
+        case PropertyType::short_integer: store(integer_field<std::int16_t>(raw)); break;
+        case PropertyType::integer: store(integer_field<std::int32_t>(raw)); break;
+        case PropertyType::long_integer: store(integer_field<std::int64_t>(raw)); break;
+        case PropertyType::single: store(decimal_field<float>(raw)); break;
+        case PropertyType::real: store(decimal_field<double>(raw)); break;
+        case PropertyType::text: result.set(*key,std::string(raw)); break;
+        case PropertyType::modifier: {
+            auto x = integer_field<int>(raw), y = integer_field<int>(fields[3]), z = integer_field<int>(fields[4]);
+            if (x && y && z) result.set(*key,std::make_shared<Modifier>(Modifier{{*x,*y,*z}}));
+            break;
+        }
+        default: break;
+        }
+    }
+    if (!result.size()) return {};
+    return result;
+}
+
 void PropertyDictionary::set(Key key, PropertyValue value) {
     if (std::holds_alternative<std::monostate>(value)) {
         remove(key);

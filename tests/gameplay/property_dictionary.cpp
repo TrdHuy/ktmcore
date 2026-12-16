@@ -3,6 +3,18 @@
 using namespace ktmcore::gameplay;
 
 int main() {
+    auto read = PropertyDictionary::from_portable_db_string;
+    require(!read("") && !read("bad|32768_1_0_0_0|3_2_-32769_0_0|5_8_1_2_bad|5_99_1_2_3"),
+            "empty or malformed rows do not produce a dictionary");
+    auto data = read("1_1_255_0_0|1_1_256_0_0|2_2_-32768_0_0|3_3_+123_0_0|4_4_-9223372036854775808_0_0|"
+                     "5_5_1.5e1_0_0|6_6_1,234.25_0_0|7_7_ label _0_0|8_8_-7_2_3|8_8_5_bad_7");
+    require(data && data->size()==8 && data->get(1,std::uint8_t{})==255 && data->get(2,std::int16_t{})==-32768
+            && data->get(3,0)==123 && data->get(4,std::int64_t{})==INT64_MIN,"typed integer ranges");
+    require(data->get(5,0.f)==15 && data->get(6,0.)==1234.25 && data->get(7,std::string{})==" label ",
+            "float, double and untrimmed strings");
+    auto mixed = read("7_7__0_0|8_3_1_0_0|8_8_4_5_6");
+    require(mixed && mixed->to_portable_db_string({{7,{"s",PropertyType::text}},{8,{"m"}}})
+            =="7_7__0_0|8_8_4_5_6","last valid value and stable key order");
     PropertyDictionary map, patch;
     PropertyDefinitions defs{{1315,{"bonus"}},{178,{"power"}}};
     auto first = std::make_shared<Modifier>(Modifier{{2,3,4}});
@@ -42,6 +54,9 @@ int main() {
         const auto id = static_cast<std::int16_t>(i-30000);
         defs[id] = {"test",static_cast<PropertyType>(i+1)};
         row.set(id,samples[i]);
+        auto wire = row.to_portable_db_string(defs);
+        auto round_trip = wire ? read(*wire) : std::nullopt;
+        require(round_trip && round_trip->to_portable_db_string(defs)==wire, "scalar round trip");
         require(row.to_portable_db_string(defs)==std::to_string(id)+"_"+std::to_string(i+1)+"_"+expected[i]+"_0_0",
                 "scalar portable value");
         if (i==6) require(!row.to_string(defs),"string diagnostic cast fails");

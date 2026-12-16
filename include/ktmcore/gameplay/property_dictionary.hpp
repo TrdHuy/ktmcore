@@ -1,6 +1,7 @@
 #pragma once
 #include <ktmcore/gameplay/spells.hpp>
 #include <memory>
+#include <string_view>
 #include <type_traits>
 #include <variant>
 
@@ -34,6 +35,7 @@ public:
         return fallback;
     }
     std::size_t size() const { return indices.size(); }
+    static std::optional<PropertyDictionary> from_portable_db_string(std::string_view input);
     void set(Key key, PropertyValue value);
     void remove(Key key);
     void set_properties(const PropertyDictionary& source);
