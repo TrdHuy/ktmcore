@@ -1,1 +1,5 @@
-// Placeholder translation unit for the static library until module sources are added.
+#include <ktmcore/version.hpp>
+
+std::uint32_t ktmcore::api_version() noexcept {
+    return 1;
+}
