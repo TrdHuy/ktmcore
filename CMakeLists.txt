@@ -66,6 +66,24 @@ add_library(ktmcore STATIC
     src/session/batch.cpp
     src/session/remote.cpp
     src/session/social_frames.cpp
+    src/gameplay/crafting.cpp
+    src/gameplay/crystals.cpp
+    src/gameplay/draw.cpp
+    src/gameplay/item_details.cpp
+    src/gameplay/shells.cpp
+    src/gameplay/shop.cpp
+    src/gameplay/upgrades.cpp
+    src/session/board_frames.cpp
+    src/session/combat_frames.cpp
+    src/session/entry.cpp
+    src/session/groups.cpp
+    src/session/map_frames.cpp
+    src/session/market.cpp
+    src/session/profile_frames.cpp
+    src/session/quest_frames.cpp
+    src/session/rewards.cpp
+    src/session/windows.cpp
+    src/session/world_login.cpp
     src/ktmcore.cpp
     src/network/channel.cpp
     src/serialization/legacy.cpp
@@ -141,6 +159,13 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_gameplay_test(inspection)
         ktmcore_gameplay_test(merchant)
         ktmcore_gameplay_test(rating)
+        ktmcore_gameplay_test(crafting)
+        ktmcore_gameplay_test(crystals)
+        ktmcore_gameplay_test(draw)
+        ktmcore_gameplay_test(item_details)
+        ktmcore_gameplay_test(shells)
+        ktmcore_gameplay_test(shop)
+        ktmcore_gameplay_test(upgrades)
         ktmcore_gameplay_test(coordinates)
         ktmcore_gameplay_test(graph)
         ktmcore_gameplay_test(route)
@@ -178,6 +203,20 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(native_link)
         ktmcore_test(remote)
         ktmcore_test(social_frames)
+        ktmcore_test(board_frames)
+        ktmcore_test(combat_frames)
+        ktmcore_test(compression)
+        ktmcore_test(entry)
+        ktmcore_test(groups)
+        ktmcore_test(map_frames)
+        ktmcore_test(market)
+        ktmcore_test(profile_frames)
+        ktmcore_test(quest_frames)
+        ktmcore_test(reconnect)
+        ktmcore_test(rewards)
+        ktmcore_test(windows)
+        ktmcore_test(workshop)
+        ktmcore_test(world_login)
         ktmcore_test(api_version)
         ktmcore_test(channel)
         ktmcore_test(codes)
