@@ -35,4 +35,24 @@ int main() {
     tree.choose(2);
     tree.adjust(0,1);
     require(!tree.order() && tree.remaining == 4, "branch reset");
+
+    // C# List.Sort comparator uses only RequireLevel. In the three-row
+    // comparison network two tied rows can change relative order.
+    Faction common;
+    for (int id = 1; id <= 24; ++id) {
+        book.skills[id].id = id;
+        book.skills[id].requirement = 7;
+    }
+    book.skills[12].requirement = 1;
+    tree.load_rows(&common,0,20,1,std::array{Learned{10},Learned{11},Learned{12}},book,1,51);
+    auto& trio = tree.groups.front().rows;
+    require(trio[0].id == 12 && trio[1].id == 11 && trio[2].id == 10,"three-row List.Sort tie");
+    book.skills[12].requirement = 7;
+    rows.clear();
+    for (int id = 8; id <= 24; ++id) rows.push_back(Learned{id});
+    tree.load_rows(&common,0,20,1,rows,book,8,52);
+    std::vector<int> order;
+    for (auto& row : tree.groups.front().rows) order.push_back(row.id);
+    require(order == std::vector<int>{8,22,21,20,19,18,17,23,16,14,13,12,11,10,15,24},
+            "filter basic attack after partitioning the full group");
 }

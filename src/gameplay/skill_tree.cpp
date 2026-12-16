@@ -1,8 +1,64 @@
 #include <ktmcore/gameplay/skill_tree.hpp>
 #include <algorithm>
+#include <bit>
 
 namespace ktmcore::gameplay {
 namespace {
+// RequireLevel is the only key in the source List.Sort. Equal levels are
+// observable because row indices are also used for assigning skill points.
+// Follow the reference partitioning and insertion threshold on all platforms.
+void heap_rows(std::span<TreeRow> rows) {
+    auto sink = [&](std::size_t index, std::size_t count) {
+        while (index < count/2) {
+            auto child = index*2+1;
+            if (child+1 < count && rows[child].requirement < rows[child+1].requirement) ++child;
+            if (rows[index].requirement >= rows[child].requirement) break;
+            std::swap(rows[index],rows[child]);
+            index = child;
+        }
+    };
+    for (auto i = rows.size()/2; i; --i) sink(i-1,rows.size());
+    for (auto n = rows.size(); n > 1; --n) {
+        std::swap(rows.front(),rows[n-1]);
+        sink(0,n-1);
+    }
+}
+void sort_rows(std::span<TreeRow> rows, unsigned depth) {
+    auto compare = [&](std::size_t a, std::size_t b) {
+        if (rows[a].requirement > rows[b].requirement) std::swap(rows[a],rows[b]);
+    };
+    while (rows.size() > 16) {
+        if (!depth) return heap_rows(rows);
+        --depth;
+        auto last = rows.size()-1;
+        auto middle = last/2;
+        compare(0,middle);
+        compare(0,last);
+        compare(middle,last);
+        int pivot = rows[middle].requirement;
+        std::swap(rows[middle],rows[last-1]);
+        std::size_t left = 0, right = last-1;
+        for (;;) {
+            do { ++left; } while (rows[left].requirement < pivot);
+            do { --right; } while (rows[right].requirement > pivot);
+            if (left >= right) break;
+            std::swap(rows[left],rows[right]);
+        }
+        if (left != last-1) std::swap(rows[left],rows[last-1]);
+        sort_rows(rows.subspan(left+1),depth);
+        rows = rows.first(left);
+    }
+    if (rows.size() == 3) {
+        compare(0,1);
+        compare(0,2);
+        compare(1,2);
+        return;
+    }
+    for (std::size_t i = 1; i < rows.size(); ++i)
+        for (auto j = i; j > 0 && rows[j-1].requirement > rows[j].requirement; --j)
+            std::swap(rows[j-1],rows[j]);
+}
+
 std::string tinted(const std::string& value, std::string_view color) {
     return "<color=#" + std::string(color) + ">" + value + "</color>";
 }
@@ -31,7 +87,7 @@ void SkillTree::load_rows(const Faction* faction, int branch, int level, int ava
         for (const auto& saved : learned) {
             int id = saved.id;
             auto def = book.skill(id);
-            if (!def || (id >= 1 && id <= 9 && id != std::max(1,basic))) continue;
+            if (!def) continue;
             int cap = std::min(def->maximum,level-def->requirement+1);
             TreeRow entry{id,def->requirement,saved.level,saved.bonus,cap,saved.allowed,
                           def->name,def->icon,def->short_desc};
@@ -45,8 +101,10 @@ void SkillTree::load_rows(const Faction* faction, int branch, int level, int ava
             if (common) groups.front().rows.push_back(std::move(entry));
         }
         for (auto& group : groups) {
-            std::stable_sort(group.rows.begin(),group.rows.end(),[](const auto& a,const auto& b) {
-                return a.requirement < b.requirement;
+            sort_rows(group.rows,2*unsigned(std::bit_width(group.rows.size())));
+            // The original skill box filter runs after sorting each complete group.
+            std::erase_if(group.rows,[basic](auto& row) {
+                return row.id >= 1 && row.id <= 9 && row.id != std::max(1,basic);
             });
         }
     }
