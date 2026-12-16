@@ -9,6 +9,7 @@ namespace ktmcore::session {
 struct BatchResult {
     std::optional<serialization::Bytes> reply;
     bool stopped=false,blocked_switch=false;
+    std::size_t inflate_errors=0;
 };
 // The callback is synchronous. A null effect delegates an unhandled packet
 // to the host. A non-null effect has already changed core state.
@@ -22,6 +23,10 @@ struct Receiver {
     Routes routes{};
     Context context;
     bool resumable=false;
+    // Leave unset for a host that supplies already unwrapped frames. Raw mode
+    // passes the output limit to the host zlib adapter before allocation.
+    using Inflate=std::function<std::optional<serialization::Bytes>(std::span<const std::uint8_t>,std::size_t)>;
+    Inflate inflate;
     // One call per accepted read. Never substitute an empty body after failed
     // decompression, since a genuine empty switch packet returns home.
     [[nodiscard]] BatchResult batch(std::span<const serialization::Frame>,int expected,std::int64_t role,
