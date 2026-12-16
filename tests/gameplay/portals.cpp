@@ -35,6 +35,8 @@ int main() {
     marks.update(.9,{}, {},{4,4},{10,15},zones);
     require(marks.rectangles({},{}).empty(), "retry delay");
     marks.update(.2,{}, {},{4,4},{10,15},zones);
+    require(marks.slots().size()==9 && marks.slots()[1].index==Point{1,0}
+            && marks.slots()[1].size==Position{10,15}, "expose relative obstacle slots");
     auto rectangles = marks.rectangles({},{});
     require(rectangles.size() == 9 && rectangles[1].top_left == Position{5,-7.5f}, "row major");
 }

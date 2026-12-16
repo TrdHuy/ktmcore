@@ -2,6 +2,7 @@
 #include <ktmcore/gameplay/coordinates.hpp>
 #include <ktmcore/gameplay/graph.hpp>
 #include <deque>
+#include <span>
 #include <unordered_set>
 
 namespace ktmcore::gameplay {
@@ -67,8 +68,9 @@ public:
     void update(double dt, Position leader, Point server, Point extent, Point cell,
                 std::span<const std::uint8_t> grid);
     std::vector<Mark> rectangles(Position leader, Position origin) const;
-private:
     struct Slot { Point index; Position offset, size; };
+    [[nodiscard]] std::span<const Slot> slots() const noexcept { return slots_; }
+private:
     bool enabled_{};
     double retry_{};
     std::vector<Slot> slots_;
