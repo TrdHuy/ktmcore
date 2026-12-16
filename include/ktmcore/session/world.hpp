@@ -18,6 +18,11 @@
 namespace ktmcore::session {
 // Install the anonymous repeated-row wrappers alongside the host catalog.
 void install_world_layouts(serialization::Schema&);
+struct SceneUpdate {
+    struct Revival { std::int64_t id,x,y,direction; bool monster; };
+    std::optional<Revival> revived;
+    std::optional<serialization::Object> data;
+};
 struct ProfileUpdate {
     std::optional<serialization::Object> row;
     std::optional<std::string> tip;
@@ -39,6 +44,7 @@ struct WorldEvent {
     RewardUpdate reward;
     ActivityUpdate activity;
     ProfileUpdate profile;
+    SceneUpdate scene;
     using Task=std::variant<serialization::Object,std::vector<std::int32_t>>;
     std::optional<Task> task;
     std::optional<serialization::Object> dialog_row;
@@ -83,6 +89,7 @@ public:
     protocol::Stalls stalls;
     protocol::Shop shop;
     Rewards rewards;
+    std::vector<int> territory_replies;
     protocol::Dialog dialog;
     [[nodiscard]] std::optional<serialization::Frame> dialog_reply(const serialization::Schema&,
         const protocol::DialogIdentity&,std::optional<std::int64_t> choice,std::int64_t index) const;
@@ -106,6 +113,7 @@ private:
     void activity(const serialization::Frame&,const serialization::Schema&,ActivityUpdate&);
     void profile(const serialization::Frame&,const serialization::Schema&,ProfileUpdate&);
     void quest(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
+    void scene(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void groups(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void market(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void social(const serialization::Frame&,const serialization::Schema&,bool active,WorldEvent&);

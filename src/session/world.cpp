@@ -10,6 +10,9 @@ void install_world_layouts(Schema& schema) {
     schema.try_emplace("standings",Layout{{"*team_battle_info"},{{1,{List{}}}}});
     schema.try_emplace("search",Layout{{"*role_data_mini"},{{1,{List{}}}}});
     schema.try_emplace("profile",Layout{{"role_attributes","bool"},{{1,{}},{2,{false}}}});
+    schema.try_emplace("npc_states",Layout{{"*npctask_state"},{{1,{List{}}}}});
+    schema.try_emplace("specials",Layout{{"*local_map_monster_data"},{{1,{List{}}}}});
+    schema.try_emplace("owners",Layout{{"*guild_war_mini_map"},{{1,{List{}}}}});
     schema.try_emplace("families",Layout{{"*family_info"},{{1,{List{}}}}});
     schema.try_emplace("friends",Layout{{"*friend_data"},{{1,{List{}}}}});
     schema.try_emplace("mail",Layout{{"*mail_data"},{{1,{List{}}}}});
@@ -49,6 +52,8 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
         return decode_message(schema,name,body,std::move(required));
     };
     WorldEvent out;
+    if ((cmd==50109 || cmd==50123) && std::ranges::find(territory_replies,cmd)==territory_replies.end())
+        territory_replies.push_back(cmd);
     switch(cmd) {
     case 26: case 616: case 50061: case 50062: case 50063: case 50064: case 50071:
     case 50072: case 50081: case 50095: case 50124: case 50135: case 50154:
@@ -60,6 +65,9 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
         break;
     case 125: case 139: case 156: case 50005: case 50030: case 50033:
         quest(frame,schema,out);
+        break;
+    case 119: case 153: case 154: case 50042: case 50123: case 50150: case 50153:
+        scene(frame,schema,out);
         break;
     case 163:
         if (auto update=protocol::forge_notice(text(),id))
