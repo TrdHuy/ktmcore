@@ -32,6 +32,25 @@ add_library(ktmcore STATIC
     src/session/recovery.cpp
     src/session/roles.cpp
     src/session/servers.cpp
+    src/gameplay/bag.cpp
+    src/gameplay/interactions.cpp
+    src/gameplay/pickup.cpp
+    src/gameplay/quest_trace.cpp
+    src/gameplay/skill_tree.cpp
+    src/gameplay/targeting.cpp
+    src/gameplay/tasks.cpp
+    src/gameplay/tracker.cpp
+    src/session/lifecycle.cpp
+    src/state/abilities.cpp
+    src/state/camp.cpp
+    src/state/crowd.cpp
+    src/state/headers.cpp
+    src/state/inventory.cpp
+    src/state/population.cpp
+    src/state/relations.cpp
+    src/state/scene.cpp
+    src/state/scene_objects.cpp
+    src/state/updates.cpp
     src/ktmcore.cpp
     src/network/channel.cpp
     src/serialization/legacy.cpp
@@ -90,6 +109,15 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_gameplay_test(effects)
         ktmcore_gameplay_test(feedback)
         ktmcore_gameplay_test(spells)
+        ktmcore_gameplay_test(bag)
+        ktmcore_gameplay_test(interactions)
+        ktmcore_gameplay_test(pickup)
+        ktmcore_gameplay_test(quest_trace)
+        ktmcore_gameplay_test(skill_support)
+        ktmcore_gameplay_test(skill_tree)
+        ktmcore_gameplay_test(targeting)
+        ktmcore_gameplay_test(tasks)
+        ktmcore_gameplay_test(tracker)
         ktmcore_gameplay_test(coordinates)
         ktmcore_gameplay_test(graph)
         ktmcore_gameplay_test(route)
@@ -107,6 +135,17 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(servers)
         ktmcore_test(services)
         ktmcore_test(welfare_tabs)
+        ktmcore_test(abilities)
+        ktmcore_test(camp)
+        ktmcore_test(crowd)
+        ktmcore_test(headers)
+        ktmcore_test(inventory_state)
+        ktmcore_test(lifecycle)
+        ktmcore_test(population)
+        ktmcore_test(relations)
+        ktmcore_test(scene)
+        ktmcore_test(scene_objects)
+        ktmcore_test(updates)
         ktmcore_test(api_version)
         ktmcore_test(channel)
         ktmcore_test(codes)
