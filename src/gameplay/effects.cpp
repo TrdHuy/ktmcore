@@ -275,6 +275,12 @@ void Effects::duel(ActorId winner, ActorId opponent, ActorId local, const ActorP
     }
 }
 
+bool Effects::advance_aura_timer(double& remaining, double dt, bool dead, bool due) {
+    if (!(remaining >= 0)) return false;
+    remaining = std::max(0., remaining - dt);
+    return remaining <= epsilon && !dead && due;
+}
+
 std::vector<Overlay> Effects::overlays(const ActorPoints& points, bool hidden, double dt,
                                        bool hide_cast, const std::unordered_map<ActorId,float>& owners,
                                        const ActorPoints& dead, std::optional<std::span<const ActorId>> turns) {
@@ -282,10 +288,8 @@ std::vector<Overlay> Effects::overlays(const ActorPoints& points, bool hidden, d
     retire_if(auras_,[&](Aura& job) {
         if (!points.contains(job.owner) && !dead.contains(job.owner)) return true;
         if (job.time >= 0) {
-            job.time = std::max(0., job.time-dt);
-            // The wall clock keeps running, but a dead or unscheduled owner cannot tick buffs.
-            if (job.time <= epsilon && !dead.contains(job.owner) &&
-                (!turns || std::find(turns->begin(),turns->end(),job.owner)!=turns->end())) return true;
+            const bool due = !turns || std::find(turns->begin(),turns->end(),job.owner)!=turns->end();
+            if (advance_aura_timer(job.time,dt,dead.contains(job.owner),due)) return true;
         }
         if (job.restart) {
             job.restart = false;

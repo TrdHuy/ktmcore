@@ -50,6 +50,9 @@ public:
     void aura(ActorId owner, int effect, std::int64_t start, std::int64_t duration,
               bool add, std::int64_t now, double rate);
     void duel(ActorId winner, ActorId opponent, ActorId local, const ActorPoints& players, double rate);
+    // Advance wall time even when the owner has no display slot. Return
+    // true only when this turn can remove the expired attachment.
+    [[nodiscard]] static bool advance_aura_timer(double& remaining, double dt, bool dead, bool due);
     std::vector<Overlay> overlays(const ActorPoints& points, bool hidden, double dt,
                                   bool hide_cast = false,
                                   const std::unordered_map<ActorId,float>& owners = {},

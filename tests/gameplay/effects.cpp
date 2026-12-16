@@ -7,6 +7,15 @@ Clip clip(int handle, bool loop = true) {
 }
 }
 int main() {
+    double remaining = .25;
+    require(!Effects::advance_aura_timer(remaining,.125,false,false) && remaining==.125,"unscheduled wall time");
+    require(!Effects::advance_aura_timer(remaining,.25,false,false) && remaining==0,"skipped owner");
+    require(!Effects::advance_aura_timer(remaining,.125,true,true),"dead owner");
+    require(Effects::advance_aura_timer(remaining,0,false,true),"first live turn");
+    remaining = -1;
+    require(!Effects::advance_aura_timer(remaining,10,false,true) && remaining==-1,"permanent");
+    remaining = .1250005;
+    require(Effects::advance_aura_timer(remaining,.125,false,true),"timer epsilon");
     Effects fx;
     ActorPoints points{{1,{100,100}},{2,{200,300}}};
     fx.burst(7,{},0,1,points,60,false);

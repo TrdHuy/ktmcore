@@ -34,8 +34,10 @@ int main() {
     c.change(6,1,1,{},{},m);
     c.change(21,1,1,{},{},m);
     c.refresh(.75,false);
+    require(c.elapsed(21)==0 && c.elapsed(-1)==0 && c.elapsed(26)==0,"unscheduled and invalid keys");
     require(!c.stunned() && !c.move_allowed() && c.tint()==Color{},"permission precedes display");
     c.refresh(.5,true);
+    require(c.elapsed(21)==.5f,"owner turn only");
     require(c.stunned() && c.tint()!=Color{},"advance status by one scheduled delta");
     c.remove(6);
     c.remove(21);

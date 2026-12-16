@@ -36,6 +36,9 @@ public:
     void remove(int key);
     bool active(int key) const;
     float duration(int key) const;
+    [[nodiscard]] float elapsed(int key) const {
+        return key >= 0 && std::size_t(key) < elapsed_.size() ? elapsed_[key] : 0;
+    }
     bool move_allowed() const;
     bool action_allowed() const;
     bool steer_allowed() const;
