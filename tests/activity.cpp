@@ -1,3 +1,4 @@
+#include <ktmcore/protocol/welfare.hpp>
 #include <ktmcore/protocol/activity.hpp>
 #include "test_support.hpp"
 
@@ -90,6 +91,25 @@ void bonus_states() {
     require(bonus_update("-5:27:0",page.rows).error == -5 && !bonus_update("0:27:0,0,0",page.rows).changed,
             "known error or too many states");
 }
+
+void welfare_state() {
+    Welfare sheet;
+    sheet.daily(true,true,301,0,"",{{1,300,"4,2"}},1000);
+    require(sheet.claim(7,1) == "7" && sheet.rows()[0].state == 1,"eligible online");
+    require(!sheet.roll("0:1:1:301:bad",1000) && sheet.roll("0:1:1:302:5,3",1000),"validated roll");
+    require(!sheet.claim(7,1) && !sheet.advance(1000,8.0) && !sheet.advance(1001,6.9),"first publication");
+    require(sheet.advance(1002,0.1) && sheet.rows()[0].state == 2 && sheet.rows()[0].prize.goods == "5,3","scaled delay");
+    sheet.daily(false,true,3,0,"",{{1,1,"a"}},1000);
+    require(sheet.roll("0:1:1:3:4,1",1000) && !sheet.advance(7999,-1) && sheet.advance(8000,-1),"replay");
+    sheet.milestones(true,5,{0},{{1,5,"1,2|invalid"}});
+    require(sheet.hint() && sheet.claim(7,1) == "7:1" && sheet.rows()[0].prize.goods == "1,2","level");
+    require(!sheet.reward("1:bad") && sheet.reward("1:1") == 1 && !sheet.hint() && !sheet.claim(7,1),"claim once");
+    WelfareTabs tabs;
+    require(tabs.open(2) && !tabs.open(2) && tabs.open(4),"tab lock");
+    require(tabs.receive(3) == 2 && tabs.receive(4) == 4 && tabs.replied() == 4,"reply tracking");
+    tabs.dismiss();
+    require(!tabs.receive(2) && !tabs.open(2),"dismissed");
+}
 } // namespace
 
 int main() {
@@ -99,4 +119,5 @@ int main() {
     rewards();
     monthly_and_special();
     bonus_states();
+    welfare_state();
 }

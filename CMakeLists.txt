@@ -9,6 +9,7 @@ add_library(ktmcore STATIC
     src/network/requests.cpp
     src/protocol/dispatch.cpp
     src/protocol/activity.cpp
+    src/protocol/welfare.cpp
     src/protocol/combat.cpp
     src/protocol/inventory.cpp
     src/protocol/forge.cpp
