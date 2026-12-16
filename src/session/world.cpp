@@ -58,6 +58,9 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     case 50060: case 50065: case 50066: case 50076: case 50099: case 50140:
         profile(frame,schema,out.profile);
         break;
+    case 125: case 139: case 156: case 50005: case 50030: case 50033:
+        quest(frame,schema,out);
+        break;
     case 163:
         if (auto update=protocol::forge_notice(text(),id))
             out.goods.reload=goods.storage.update_bag(update->db,{{4,{update->forge}},{10,{update->binding}}})
@@ -209,6 +212,7 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
         out.map_reply=transition.receive(body,id,character,population,trade,
             protocol::detail::number(role.fields,34)?role.number(34):-1,schema);
         if (out.map_reply->transfer) {
+            dialog.reset();
             player_stage={};
             bot_stage={};
             duel={};
