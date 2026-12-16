@@ -5,6 +5,18 @@ add_library(ktmcore STATIC
     src/gameplay/coordinates.cpp
     src/gameplay/graph.cpp
     src/gameplay/route.cpp
+    src/gameplay/character_travel.cpp
+    src/gameplay/geometry.cpp
+    src/gameplay/motion.cpp
+    src/gameplay/portals.cpp
+    src/gameplay/travel.cpp
+    src/protocol/boards.cpp
+    src/protocol/commerce.cpp
+    src/protocol/group_name.cpp
+    src/protocol/orders.cpp
+    src/protocol/trade.cpp
+    src/serialization/layouts.cpp
+    src/session/conversion.cpp
     src/ktmcore.cpp
     src/network/channel.cpp
     src/serialization/legacy.cpp
@@ -52,9 +64,19 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
             target_link_libraries(ktmcore_gameplay_${name}_test PRIVATE ktmcore::ktmcore)
             add_test(NAME gameplay_${name} COMMAND ktmcore_gameplay_${name}_test)
         endfunction()
+        ktmcore_gameplay_test(character_travel)
+        ktmcore_gameplay_test(geometry)
+        ktmcore_gameplay_test(motion)
+        ktmcore_gameplay_test(portals)
+        ktmcore_gameplay_test(travel)
         ktmcore_gameplay_test(coordinates)
         ktmcore_gameplay_test(graph)
         ktmcore_gameplay_test(route)
+        ktmcore_test(commerce)
+        ktmcore_test(layouts)
+        ktmcore_test(orders)
+        ktmcore_test(trade)
+        ktmcore_test(word)
         ktmcore_test(api_version)
         ktmcore_test(channel)
         ktmcore_test(codes)
