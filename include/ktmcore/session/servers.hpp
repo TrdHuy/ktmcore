@@ -39,9 +39,12 @@ struct Routes {
 };
 class ServerSwitch {
     std::string endpoint;
+    std::int64_t destination_role=0;
     std::string value="0:0:0:0::0";
 public:
     bool pending=false;
+    [[nodiscard]] bool redirected() const { return !endpoint.empty(); }
+    [[nodiscard]] bool allows(std::int64_t role) const { return endpoint.empty() || role==destination_role; }
     [[nodiscard]] const std::string& suffix() const { return value; }
     [[nodiscard]] int local_port(const Routes&) const;
     // Caller decompresses first. An empty body means return home, never a decompression error.

@@ -23,6 +23,26 @@ bool compressed(const serialization::Frame& f) {
     }
 }
 } // namespace
+void Receiver::disconnect(bool preserve_role) {
+    World clean;
+    clean.items=std::move(world.items);
+    clean.titles=std::move(world.titles);
+    if (preserve_role) {
+        clean.character.role=std::move(world.character.role);
+        clean.goods=std::move(world.goods);
+        (void)clean.goods.storage.replace(1,{});
+        (void)clean.goods.snapshot();
+    } else {
+        route=ServerSwitch{};
+        resumable=false;
+    }
+    world=std::move(clean);
+    pulse.heart.reset();
+    pulse.timing=network::Timing(pulse.timing.offset());
+    gate=RoleGate{};
+    context={};
+    (void)release.take_warning();
+}
 BatchResult Receiver::batch(std::span<const serialization::Frame> frames,int expected,std::int64_t role,
                             PulseTime time,const serialization::Schema& schema,const Observe& observe) {
     constexpr Commands codes{104,105,106,130,14000,23,112,613,675};

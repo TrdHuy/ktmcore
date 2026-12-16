@@ -19,6 +19,8 @@ class WorldLogin {
     std::uint64_t generation=0;
     int expected=0,server=0,selected=0;
     std::int64_t protocol=0;
+    std::int64_t previous=-1;
+    bool suspended=false,retried=false;
     std::string user,client;
     std::optional<SessionTicket> session;
     Roster list;
@@ -30,7 +32,8 @@ public:
     [[nodiscard]] auto role() const {return selected;}
     [[nodiscard]] const auto& roster() const {return list;}
     [[nodiscard]] const auto& locations() const {return starts;}
-    [[nodiscard]] const auto& credentials() const {return session;}
+    void interrupted(Receiver&);
+    [[nodiscard]] std::optional<serialization::Frame> reconnect(Receiver&);
     [[nodiscard]] std::optional<serialization::Frame> authorize(const Identity&,int server,
         std::int64_t protocol,std::string client);
     [[nodiscard]] LoginStep receive(Receiver&,std::uint64_t revision,int command,

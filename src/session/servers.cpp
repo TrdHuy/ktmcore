@@ -90,6 +90,7 @@ bool ServerSwitch::receive(const serialization::Bytes& raw,int64_t role,const Ro
     auto key=host+":"+std::to_string(*n);
     if (!forwarded(routes,key)) return false;
     endpoint=std::move(key);
+    destination_role=role;
     value=std::to_string(role)+":"+std::to_string(*server)+":"+std::to_string(*game)+":"+
           std::to_string(*target)+":"+endpoint;
     pending=true;

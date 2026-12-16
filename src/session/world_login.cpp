@@ -1,5 +1,6 @@
 #include <ktmcore/session/world_login.hpp>
 #include "../text.hpp"
+#include <ktmcore/session/lifecycle.hpp>
 #include <algorithm>
 namespace ktmcore::session {
 using namespace serialization;
@@ -8,6 +9,8 @@ void WorldLogin::reset() {
     ++generation;
     expected=server=selected=0;
     session.reset();
+    previous=-1;
+    suspended=retried=false;
     list=Roster{};
     starts.clear();
     user.clear();
@@ -52,12 +55,34 @@ LoginStep WorldLogin::receive(Receiver& r,std::uint64_t revision,int command,
         break;
     }
     case 100:
+        if (suspended) {
+            const auto action=resume_reply(first,r.route.redirected(),retried);
+            if (action==Resume::home && r.route.go_home()) {
+                retried=true;
+                next.reconnect_ms=2500;
+                next.packet=reconnect(r);
+                break;
+            }
+            if (first.empty()) break;
+            (void)r.pulse.heart.sign_in(first);
+            next.status=network::classify_login(first);
+            if (action==Resume::drop) {
+                r.disconnect(false);
+                reset();
+            } else if (action==Resume::enter) {
+                previous=r.pulse.heart.token();
+                next.success=true;
+                suspended=false;
+            }
+            break;
+        }
         (void)r.pulse.heart.sign_in(first);
         next.status=network::classify_login(first);
         if (*next.status!=network::LoginStatus::accepted) {
             reset();
             break;
         }
+        r.resumable=true;
         r.gate.start(now);
         next.packet=request(101,user+":"+to_string(server));
         break;
@@ -89,6 +114,22 @@ LoginStep WorldLogin::receive(Receiver& r,std::uint64_t revision,int command,
         break;
     }
     return next;
+}
+void WorldLogin::interrupted(Receiver& r) {
+    ++generation;
+    expected=0;
+    previous=r.pulse.heart.token();
+    suspended=session.has_value() && selected>0;
+    retried=false;
+    r.disconnect(true);
+    r.resumable=suspended;
+}
+std::optional<Frame> WorldLogin::reconnect(Receiver& r) {
+    if (!suspended || expected || !session || !r.route.allows(selected)) return {};
+    ++generation;
+    r.route.pending=false;
+    r.context.pending=false;
+    return request(100,game_request(user,*session,previous,protocol,client,r.route.suffix()));
 }
 bool WorldLogin::choose(int slot) {
     auto id=list.selected(slot);

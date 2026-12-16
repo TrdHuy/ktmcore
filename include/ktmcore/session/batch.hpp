@@ -15,6 +15,7 @@ struct BatchResult {
 // to the host. A non-null effect has already changed core state.
 using Observe=std::function<void(const serialization::Frame&,const WorldEvent*)>;
 struct Receiver {
+    void disconnect(bool preserve_role);
     World world;
     Pulse pulse;
     Release release{0,""};
