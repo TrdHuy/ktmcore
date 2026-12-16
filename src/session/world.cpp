@@ -1,0 +1,147 @@
+#include <ktmcore/session/world.hpp>
+#include "../protocol/fields.hpp"
+#include <algorithm>
+
+namespace ktmcore::session {
+using namespace serialization;
+using namespace state;
+void install_world_layouts(Schema& schema) {
+    schema.try_emplace("items",Layout{{"*goods_data"},{{1,{List{}}}}});
+    schema.try_emplace("marks",Layout{{"*g2_c_show_debug_object"},{{1,{List{}}}}});
+    schema.try_emplace("skills",Layout{{"int","*skill_data"},{}});
+}
+void World::entering() {
+    character.role=Entity{};
+    goods.entering();
+}
+void World::bind(Object fields) {
+    character.role=Entity(std::move(fields));
+    auto& role=character.role;
+    Storage::Rows bag;
+    if (auto value=protocol::detail::field(role.fields,27)) {
+        if (auto rows=std::get_if<List>(&value->data)) {
+            for (auto& item:*rows)
+                if (auto row=std::get_if<Object>(&item.data)) bag.push_back(*row);
+        }
+        // Keep a single source of truth for goods, including early arrivals.
+        std::erase_if(role.fields,[](auto& pair){return pair.first==27;});
+    }
+    goods.bind(role.number(1),std::move(bag));
+    goods.silver=role.number(42);
+}
+WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active) {
+    auto& role=character.role;
+    auto id=role.number(1);
+    auto cmd=frame.command;
+    auto& body=frame.body;
+    auto text=[&]{return std::string(body.begin(),body.end());};
+    auto decode=[&](std::string_view name,std::vector<std::uint32_t> required={1}) {
+        return decode_message(schema,name,body,std::move(required));
+    };
+    WorldEvent out;
+    switch(cmd) {
+    case 147: case 148: case 408: case 409: case 122: case 127:
+    case 50039: case 50040: case 50050: case 50051:
+        population.receive(cmd,body,role.number(12),schema,items);
+        break;
+    case 130:
+        if (auto row=decode("add_goods_data",{1,3})) out.goods=goods.add(std::move(*row),active);
+        break;
+    case 131:
+        out.goods=goods.delta(body,active);
+        break;
+    case 206: case 237: case 244:
+        out.goods=goods.reload(cmd,body,schema,active);
+        break;
+    case 762: case 764:
+        out.balance=goods.balance(cmd,text());
+        if (cmd==764 && out.balance) role.set(42,*out.balance);
+        break;
+    case 138: case 141: case 170: case 50055: case 50056: case 50057:
+    case 50070: case 50122: case 50130: case 50131: case 50133: {
+        auto level=role.number(5);
+        out.changes=character.text(cmd,text(),titles);
+        out.level_changed=cmd==141 && role.number(5)!=level;
+        break;
+    }
+    case 50003:
+        if (auto row=decode("role_faction_changed");row && character.apply(cmd,*row)) hotkeys=Hotkeys{};
+        break;
+    case 50067: case 50068:
+        if (auto row=decode(cmd==50068?"g2_c_role_name_changed":"g2_c_role_title_changed"))
+            character.apply(cmd,*row,population.monsters);
+        if (cmd==50068) population.changed=true;
+        break;
+    case 50069:
+        if (auto row=decode("repute_info",{})) character.apply(cmd,*row);
+        break;
+    case 161:
+        out.relocation=character.relocate(text());
+        break;
+    case 120:
+        if (auto row=decode("sprite_relife_data")) {
+            out.refresh=character.refresh(*row,population);
+            if (out.refresh==Refresh::peer) {
+                Entity e(std::move(*row));
+                out.peer_health={{e.number(1),e.number(5)}};
+            }
+        }
+        break;
+    case 166:
+        if (auto row=decode("sprite_life_change_data")) {
+            character.apply(cmd,*row);
+            Entity e(std::move(*row));
+            auto target=e.number(1),hp=e.number(2),limit=e.number(5);
+            if (monster_health(population,target,hp,limit)) population.changed=true;
+            out.close_revival=target==id && hp>0;
+            if (auto it=character.bots.find(target);it!=character.bots.end()) {
+                it->second->set(16,hp);
+                it->second->set(17,limit);
+            }
+            if (character.bots.contains(target) || character.peers.contains(target))
+                out.peer_health={{target,hp}};
+        }
+        break;
+    case 45025:
+        if (auto row=decode("g2_c_attack_speed_changed")) {
+            Entity e(std::move(*row));
+            auto target=e.number(1);
+            if (auto actor=character.actor(target)) {
+                actor->set(48,e.number(2));
+                actor->set(55,e.number(3));
+            } else if (auto it=population.monsters.find(target);it!=population.monsters.end())
+                it->second->set(15,e.number(2));
+        }
+        break;
+    case 45016: case 45020: case 50007: {
+        auto layout=cmd==45016?"g2_c_blink_to_position":cmd==45020?"g2_c_fly_to_position":"g2_c_sprite_change_action";
+        if (auto row=decode(layout)) out.posture=posture(cmd,*row,character,population);
+        break;
+    }
+    case 45000: case 45011:
+        if (auto row=cmd==45000?decode("skills",{}):decode("g2_c_skill_cooldown"))
+            abilities(role,cmd,*row);
+        break;
+    case 45024:
+        abilities(role,cmd,{},text());
+        break;
+    case 45015:
+        if (auto row=decode("g2_c_sprite_buff",{1,2})) out.buff=buff(character,population,*row);
+        break;
+    case 50009:
+        if (auto row=decode("marks",{})) out.marks=marks(*row);
+        break;
+    case 162:
+        if (active) out.forced=transition.forced(text(),id,role);
+        break;
+    case 123:
+        out.map_reply=transition.receive(body,id,character,population,trade,
+            protocol::detail::number(role.fields,34)?role.number(34):-1,schema);
+        out.close_revival=out.map_reply->close_revival;
+        break;
+    default:
+        out.handled=false;
+    }
+    return out;
+}
+} // namespace ktmcore::session

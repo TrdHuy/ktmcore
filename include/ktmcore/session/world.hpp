@@ -1,0 +1,42 @@
+#pragma once
+#include <ktmcore/session/transition.hpp>
+#include <ktmcore/state/abilities.hpp>
+#include <ktmcore/state/goods.hpp>
+#include <ktmcore/state/scene.hpp>
+#include <ktmcore/serialization/framing.hpp>
+
+namespace ktmcore::session {
+// Install the anonymous repeated-row wrappers alongside the host catalog.
+void install_world_layouts(serialization::Schema&);
+// Per-packet effects. A consumed but malformed packet must not
+// trigger a second, host-side execution of the same handler.
+struct WorldEvent {
+    bool handled=true,level_changed=false,close_revival=false;
+    state::Changes changes;
+    state::GoodsEvent goods;
+    state::Refresh refresh=state::Refresh::none;
+    std::optional<std::pair<std::int64_t,std::int64_t>> peer_health;
+    std::optional<state::Relocation> relocation;
+    std::optional<state::Posture> posture;
+    std::optional<state::BuffEvent> buff;
+    std::optional<std::int64_t> balance;
+    std::optional<serialization::Object> forced;
+    std::optional<MapReply> map_reply;
+    std::vector<state::Mark> marks;
+};
+class World {
+public:
+    state::Character character;
+    state::Population population;
+    state::Hotkeys hotkeys;
+    state::Goods goods;
+    protocol::Trade trade;
+    MapTransition transition;
+    std::set<std::int64_t> titles,items;
+    void entering();
+    void bind(serialization::Object);
+    // Input is already accepted by Ingest. The host unwraps compressed messages
+    // only for commands that permit compression, and forwards other bodies as-is.
+    [[nodiscard]] WorldEvent receive(const serialization::Frame&,const serialization::Schema&,bool active);
+};
+} // namespace ktmcore::session
