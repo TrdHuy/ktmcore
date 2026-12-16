@@ -23,6 +23,21 @@ bool compressed(const serialization::Frame& f) {
     }
 }
 } // namespace
+bool Receiver::maintain(std::int64_t role,bool waiting,bool draining,PulseTime time,const Send& send) {
+    if (context.failed) return false;
+    if (draining) return true;
+    switch (gate.check(time.frame_ms)) {
+    case GateAction::close: return false;
+    case GateAction::ping: {
+        auto data=pulse.heart.packet(waiting?role:-1,time.wall_ms);
+        if (data.empty() || !send || !send(23,data)) return false;
+        pulse.timing.sent(23,time.frame_ms);
+        break;
+    }
+    case GateAction::none: break;
+    }
+    return true;
+}
 void Receiver::disconnect(bool preserve_role) {
     World clean;
     clean.items=std::move(world.items);

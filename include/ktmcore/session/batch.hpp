@@ -16,6 +16,8 @@ struct BatchResult {
 using Observe=std::function<void(const serialization::Frame&,const WorldEvent*)>;
 struct Receiver {
     void disconnect(bool preserve_role);
+    // Call after polling the role-selection link and processing its data.
+    [[nodiscard]] bool maintain(std::int64_t role,bool waiting,bool draining,PulseTime,const Send&);
     World world;
     Pulse pulse;
     Release release{0,""};

@@ -45,6 +45,7 @@ class Heartbeat {
 public:
     void reset();
     [[nodiscard]] std::int64_t token() const { return token_; }
+    [[nodiscard]] serialization::Bytes packet(std::int64_t role,std::int64_t now) const;
     [[nodiscard]] std::optional<std::int64_t> sign_in(std::string_view reply);
     [[nodiscard]] serialization::Bytes due(std::int64_t role, std::int64_t now);
     void sync(std::int64_t role, std::span<const std::uint8_t> packet, std::int64_t now);

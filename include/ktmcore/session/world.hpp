@@ -48,6 +48,7 @@ struct ActivityUpdate {
 // Per-packet effects. A consumed but malformed packet must not
 // trigger a second, host-side execution of the same handler.
 struct WorldEvent {
+    bool server_test=false;
     bool handled=true,level_changed=false,close_revival=false;
     state::Changes changes;
     RewardUpdate reward;

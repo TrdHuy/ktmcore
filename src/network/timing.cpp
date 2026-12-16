@@ -136,6 +136,9 @@ std::optional<std::int64_t> Heartbeat::sign_in(std::string_view reply) {
 serialization::Bytes Heartbeat::due(std::int64_t role, std::int64_t now) {
     if (token_ < 0 || role <= 0 || difference(now, last_) < 60000) return {};
     last_ = now;
+    return packet(role,now);
+}
+serialization::Bytes Heartbeat::packet(std::int64_t role,std::int64_t now) const {
     using serialization::Value;
     auto data = serialization::encode_message(heart_schema, "heart",
         {{1, Value{role}}, {2, Value{token_}}, {4, Value{to_ticks(now)}}});
