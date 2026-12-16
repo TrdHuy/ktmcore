@@ -77,6 +77,7 @@ public:
     [[nodiscard]] bool open(Bytes data, std::span<const std::uint8_t> mask);
     [[nodiscard]] bool encode();
     [[nodiscard]] BlockStep step(std::size_t budget);
+    [[nodiscard]] std::size_t operations() const noexcept { return cursor_; }
     [[nodiscard]] const Bytes& bytes() const noexcept { return data_; }
 
 private:

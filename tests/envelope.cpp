@@ -42,11 +42,16 @@ int main() {
         require(std::equal(source.begin(), source.begin() + 136, cipher.begin()), "header changed");
         require(reader.open(cipher, key), "decode resource");
         require(reader.step(0) == BlockStep::invalid, "zero operation budget");
+        require(reader.operations() == 0, "fresh block must reset the cursor");
         std::size_t slices = 1;
-        while (reader.step(5) == BlockStep::busy) ++slices;
+        while (reader.step(5) == BlockStep::busy) {
+            require(reader.operations() == 5 * slices, "busy step must consume its budget");
+            ++slices;
+        }
         const auto width = (count + 3) / 4;
         const auto total = width + (count > 3 * width ? count - 3 * width : 0) + count;
         require(slices == (total ? (total + 4) / 5 : 1), "slice accounting");
+        require(reader.operations() == total, "last step counts only actual operations");
         require(reader.bytes() == source, "inverse transform");
     }
 }
