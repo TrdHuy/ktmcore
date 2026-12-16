@@ -10,6 +10,7 @@ add_library(ktmcore STATIC
     src/protocol/dispatch.cpp
     src/protocol/activity.cpp
     src/protocol/combat.cpp
+    src/protocol/inventory.cpp
     src/serialization/framing.cpp
     src/serialization/protobuf.cpp
     src/serialization/message.cpp
@@ -44,5 +45,6 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(requests)
         ktmcore_test(activity)
         ktmcore_test(combat)
+        ktmcore_test(inventory)
     endif()
 endif()
