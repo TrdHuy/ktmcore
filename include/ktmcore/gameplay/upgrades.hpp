@@ -8,6 +8,8 @@ struct UpgradeItem {
     int genre{}, category{}, detail{}, particular{}, level{}, series{};
     std::int64_t value{};
     bool artifact{};
+    int binding{};
+    std::int64_t make_cost{};
     bool equipment() const;
     bool crystal() const;
     bool signet() const;
