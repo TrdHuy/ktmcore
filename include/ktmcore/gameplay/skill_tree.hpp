@@ -41,13 +41,15 @@ struct SkillLine {
     std::string text;
     std::string tint = "ffffff";
     std::optional<int> level{};
+    // Already resolved for this level. Do not merge card.support a second time.
     Properties properties{};
 };
 struct SkillCard {
     int id{};
     std::string name, icon, summary;
     std::vector<SkillLine> lines;
-    std::unordered_map<int,SkillBonus> support;
+    // Retain the context for child descriptions, never for re-merging parent rows.
+    SkillSupport support;
 };
 
 class SkillTree {

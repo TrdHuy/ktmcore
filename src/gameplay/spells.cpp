@@ -127,6 +127,12 @@ std::unordered_map<int,SkillBonus> Spells::support(std::span<const Learned> lear
     return result;
 }
 
+Properties Spells::display_properties(int id, int level, const SkillSupport& support) const {
+    auto result = properties(id,level);
+    if (auto it = support.find(id); it != support.end()) merge_values(result,it->second.props);
+    return result;
+}
+
 void Spells::merge_values(Properties& base, const Properties& extra) {
     for (auto& [key, value] : extra) {
         auto [it, inserted] = base.try_emplace(key,value);

@@ -39,6 +39,7 @@ struct Column {
 using Curve = std::unordered_map<int,std::array<std::optional<Column>,3>>;
 using Properties = std::unordered_map<int,Modifier>;
 struct SkillBonus { int damage{}; Properties props; };
+using SkillSupport = std::unordered_map<int,SkillBonus>;
 struct AutomaticSkill { int percent{}, level{}, delay{}, maximum{}; };
 
 struct Spells {
@@ -51,8 +52,10 @@ struct Spells {
     Properties enchant(int id, int target, int level) const;
     std::optional<AutomaticSkill> automatic(int id, int level) const;
     static Properties at_level(const Curve& effects, int level);
-    std::unordered_map<int,SkillBonus> support(std::span<const Learned> learned,
-                                              int faction, int route) const;
+    SkillSupport support(std::span<const Learned> learned, int faction, int route) const;
+    // Regular cards and child descriptions apply learned bonuses once. An
+    // enchantment preview instead displays the supplied enchantment as-is.
+    Properties display_properties(int id, int level, const SkillSupport& support) const;
     static void merge_values(Properties& base, const Properties& extra);
     std::string resources(const Skill& skill, int level,
                           const std::array<std::int64_t,3>& bars) const;

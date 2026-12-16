@@ -131,7 +131,7 @@ std::optional<SkillCard> SkillTree::details(std::size_t index, const Spells& boo
         lines.push_back({caption+": "+tinted(range,"ffdd00"),"3dfff5"});
     };
     auto section = [&](int level) {
-        lines.push_back({"","ffffff",level,book.properties(row.id,level)});
+        lines.push_back({"","ffffff",level,book.display_properties(row.id,level,card.support)});
     };
     if (row.level >= 0) {
         int level = row.level+row.bonus;
