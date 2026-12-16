@@ -7,6 +7,7 @@ namespace ktmcore::session {
 using namespace serialization;
 using namespace state;
 void install_world_layouts(Schema& schema) {
+    schema.try_emplace("standings",Layout{{"*team_battle_info"},{{1,{List{}}}}});
     schema.try_emplace("families",Layout{{"*family_info"},{{1,{List{}}}}});
     schema.try_emplace("friends",Layout{{"*friend_data"},{{1,{List{}}}}});
     schema.try_emplace("mail",Layout{{"*mail_data"},{{1,{List{}}}}});
@@ -47,6 +48,10 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     };
     WorldEvent out;
     switch(cmd) {
+    case 26: case 616: case 50061: case 50062: case 50063: case 50064: case 50071:
+    case 50072: case 50081: case 50095: case 50124: case 50135: case 50154:
+        activity(frame,schema,out.activity);
+        break;
     case 163:
         if (auto update=protocol::forge_notice(text(),id))
             out.goods.reload=goods.storage.update_bag(update->db,{{4,{update->forge}},{10,{update->binding}}})

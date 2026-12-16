@@ -3,6 +3,7 @@
 #include <ktmcore/session/rewards.hpp>
 #include <ktmcore/protocol/social.hpp>
 #include <ktmcore/protocol/forge.hpp>
+#include <ktmcore/protocol/activity.hpp>
 #include <ktmcore/protocol/family.hpp>
 #include <ktmcore/protocol/guild.hpp>
 #include <ktmcore/protocol/commerce.hpp>
@@ -16,12 +17,20 @@
 namespace ktmcore::session {
 // Install the anonymous repeated-row wrappers alongside the host catalog.
 void install_world_layouts(serialization::Schema&);
+enum class BoardNotice { none, missing_draw, short_draw, no_ranking, no_war_report };
+struct ActivityUpdate {
+    protocol::Event event;
+    std::optional<serialization::Object> board,bonus;
+    BoardNotice notice=BoardNotice::none;
+    bool bonus_received=false;
+};
 // Per-packet effects. A consumed but malformed packet must not
 // trigger a second, host-side execution of the same handler.
 struct WorldEvent {
     bool handled=true,level_changed=false,close_revival=false;
     state::Changes changes;
     RewardUpdate reward;
+    ActivityUpdate activity;
     std::optional<protocol::ForgeResult> forge;
     bool production=false;
     protocol::TradeEvent trade;
@@ -63,6 +72,7 @@ public:
     protocol::Stalls stalls;
     protocol::Shop shop;
     Rewards rewards;
+    std::map<std::int32_t,std::int64_t> icons;
     protocol::CraftFeedback craft;
     protocol::Family family;
     protocol::Guild guild;
@@ -79,6 +89,7 @@ public:
     [[nodiscard]] WorldEvent receive(const serialization::Frame&,const serialization::Schema&,bool active,
                                      std::int64_t now_ms=0);
 private:
+    void activity(const serialization::Frame&,const serialization::Schema&,ActivityUpdate&);
     void groups(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void market(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void social(const serialization::Frame&,const serialization::Schema&,bool active,WorldEvent&);
