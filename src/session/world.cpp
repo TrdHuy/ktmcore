@@ -76,6 +76,9 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     case 45021: case 45022: case 45023: case 50012: case 50013:
         combat(frame,schema,now_ms,out.combat);
         break;
+    case 137: case 50044: case 50045: case 50078: case 50079:
+        windows(frame,schema,out);
+        break;
     case 163:
         if (auto update=protocol::forge_notice(text(),id))
             out.goods.reload=goods.storage.update_bag(update->db,{{4,{update->forge}},{10,{update->binding}}})

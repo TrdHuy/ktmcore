@@ -4,6 +4,7 @@
 #include <ktmcore/session/rewards.hpp>
 #include <ktmcore/protocol/social.hpp>
 #include <ktmcore/protocol/forge.hpp>
+#include <ktmcore/protocol/inventory.hpp>
 #include <ktmcore/protocol/dialog.hpp>
 #include <ktmcore/protocol/activity.hpp>
 #include <ktmcore/protocol/family.hpp>
@@ -23,6 +24,13 @@ struct SceneUpdate {
     struct Revival { std::int64_t id,x,y,direction; bool monster; };
     std::optional<Revival> revived;
     std::optional<serialization::Object> data;
+};
+struct WindowEvent {
+    enum class Action { open, close, submit, create_family, create_guild, list_family };
+    Action action=Action::open;
+    std::string name;
+    serialization::Object data;
+    std::optional<serialization::Frame> request;
 };
 struct ProfileUpdate {
     std::optional<serialization::Object> row;
@@ -45,6 +53,9 @@ struct WorldEvent {
     RewardUpdate reward;
     ActivityUpdate activity;
     ProfileUpdate profile;
+    std::optional<WindowEvent> window;
+    std::optional<protocol::Appearance> equip;
+    std::optional<state::Appearance> appearance;
     CombatUpdate combat;
     SceneUpdate scene;
     using Task=std::variant<serialization::Object,std::vector<std::int32_t>>;
@@ -117,6 +128,7 @@ private:
     void quest(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void scene(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void combat(const serialization::Frame&,const serialization::Schema&,std::int64_t now,CombatUpdate&);
+    void windows(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void groups(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void market(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void social(const serialization::Frame&,const serialization::Schema&,bool active,WorldEvent&);
