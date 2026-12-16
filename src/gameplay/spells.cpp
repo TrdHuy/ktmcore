@@ -115,8 +115,15 @@ std::unordered_map<int,SkillBonus> Spells::support(std::span<const Learned> lear
             if (key == 221) {
                 auto group = related.find(values[0]);
                 if (values[1] > 0 && group != related.end()) {
-                    for (auto& [target, properties] : group->second)
-                        merge_values(result[target].props,at_level(properties,values[1]));
+                    for (auto& [target, properties] : group->second) {
+                        auto& bonus = result[target];
+                        auto order = enchant_order.find(values[0]);
+                        if (order != enchant_order.end() && order->second.contains(target)) {
+                            for (int key_id : order->second.at(target))
+                                if (!bonus.props.contains(key_id)) bonus.order.push_back(key_id);
+                        }
+                        merge_values(bonus.props,at_level(properties,values[1]));
+                    }
                 }
             } else {
                 int& damage = result[values[0]].damage;

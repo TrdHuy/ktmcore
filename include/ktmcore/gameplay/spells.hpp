@@ -21,6 +21,7 @@ struct Skill {
     int requirement{}, maximum{}, element{};
     std::string short_desc, description;
     bool horse_limit{};
+    int start_skill{}, vanish_skill{}, finish_skill{};
     bool usable(const School& school) const;
     bool needs_target() const;
     std::string validate(const School& school) const;
@@ -38,7 +39,7 @@ struct Column {
 };
 using Curve = std::unordered_map<int,std::array<std::optional<Column>,3>>;
 using Properties = std::unordered_map<int,Modifier>;
-struct SkillBonus { int damage{}; Properties props; };
+struct SkillBonus { int damage{}; Properties props; std::vector<int> order; };
 using SkillSupport = std::unordered_map<int,SkillBonus>;
 struct AutomaticSkill { int percent{}, level{}, delay{}, maximum{}; };
 
@@ -47,6 +48,10 @@ struct Spells {
     std::unordered_map<std::string,Curve> curves;
     std::unordered_map<int,std::unordered_map<int,Curve>> related;
     std::unordered_map<int,std::array<AutomaticSkill,100>> triggers;
+    // XML property order controls the order of tooltip lines.
+    std::unordered_map<std::string,std::vector<int>> curve_order;
+    std::unordered_map<int,std::vector<int>> related_order;
+    std::unordered_map<int,std::unordered_map<int,std::vector<int>>> enchant_order;
     const Skill* skill(int id) const;
     Properties properties(int id, int level) const;
     Properties enchant(int id, int target, int level) const;
