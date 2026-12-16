@@ -1,5 +1,6 @@
 #include <ktmcore/serialization/protobuf.hpp>
 #include <bit>
+#include <array>
 
 namespace ktmcore::serialization {
 void append_varint(Bytes& output, std::uint64_t value) {
@@ -78,5 +79,39 @@ std::optional<ProtoField> read_field(std::span<const std::uint8_t>& input) {
     default:
         return std::nullopt;
     }
+}
+
+namespace {
+constexpr std::int64_t epoch = 621355968000000000;
+constexpr std::int64_t last = 3155378975999999999;
+constexpr std::array<std::int64_t, 6> units{864000000000, 36000000000, 600000000,
+                                            10000000, 10000, 1};
+} // namespace
+
+std::optional<DateFields> split_ticks(std::int64_t ticks) {
+    if (ticks < 0 || ticks > last) return std::nullopt;
+    if (ticks == 0 || ticks == last) return DateFields{ticks == 0 ? 1u : 2u, 15};
+    const auto delta = ticks - epoch;
+    for (std::uint32_t scale = 0; scale < units.size(); ++scale) {
+        if (delta % units[scale] != 0) continue;
+        const auto count = delta / units[scale];
+        const auto zigzag = count < 0 ? -2 * count - 1 : 2 * count;
+        return DateFields{static_cast<std::uint64_t>(zigzag), scale};
+    }
+    return std::nullopt;
+}
+
+std::optional<std::int64_t> join_ticks(DateFields value) {
+    if (value.scale == 15) {
+        if (value.delta == 1) return 0;
+        if (value.delta == 2) return last;
+        return std::nullopt;
+    }
+    if (value.scale >= units.size()) return std::nullopt;
+    const auto unit = units[value.scale];
+    const auto magnitude = static_cast<std::int64_t>(value.delta >> 1);
+    const auto count = (value.delta & 1) ? -magnitude - 1 : magnitude;
+    if (count < -epoch / unit || count > (last - epoch) / unit) return std::nullopt;
+    return epoch + count * unit;
 }
 } // namespace ktmcore::serialization
