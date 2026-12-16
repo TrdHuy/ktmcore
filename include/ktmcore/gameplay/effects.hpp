@@ -53,7 +53,8 @@ public:
     std::vector<Overlay> overlays(const ActorPoints& points, bool hidden, double dt,
                                   bool hide_cast = false,
                                   const std::unordered_map<ActorId,float>& owners = {},
-                                  const ActorPoints& dead = {});
+                                  const ActorPoints& dead = {},
+                                  std::optional<std::span<const ActorId>> turns = {});
     void cast(ActorId owner, int effect, std::string_view male, std::string_view female,
               int sex, double rate, bool hidden);
     void decorate(ActorId owner, int effect, double rate, bool monster = false);

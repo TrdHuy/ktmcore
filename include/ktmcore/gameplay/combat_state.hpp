@@ -43,9 +43,13 @@ public:
     std::optional<Flight> change(int key, int op, double duration, Position target,
                                  Position point, Motion& motion);
     void advance(double dt);
+    void refresh(double dt, bool due);
+    bool stunned() const { return held_ ? shown_stun_ : active(stun); }
 
 private:
     bool disabled() const;
+    bool held_{}, shown_stun_{};
+    Color shown_color_;
     std::array<float,26> durations_{}, elapsed_{};
     std::vector<int> slots_;
     std::vector<std::size_t> free_;

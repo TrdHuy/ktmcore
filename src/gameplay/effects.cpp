@@ -277,13 +277,15 @@ void Effects::duel(ActorId winner, ActorId opponent, ActorId local, const ActorP
 
 std::vector<Overlay> Effects::overlays(const ActorPoints& points, bool hidden, double dt,
                                        bool hide_cast, const std::unordered_map<ActorId,float>& owners,
-                                       const ActorPoints& dead) {
+                                       const ActorPoints& dead, std::optional<std::span<const ActorId>> turns) {
     std::vector<Overlay> output;
     retire_if(auras_,[&](Aura& job) {
         if (!points.contains(job.owner) && !dead.contains(job.owner)) return true;
         if (job.time >= 0) {
             job.time = std::max(0., job.time-dt);
-            if (job.time <= epsilon && !dead.contains(job.owner)) return true;
+            // The wall clock keeps running, but a dead or unscheduled owner cannot tick buffs.
+            if (job.time <= epsilon && !dead.contains(job.owner) &&
+                (!turns || std::find(turns->begin(),turns->end(),job.owner)!=turns->end())) return true;
         }
         if (job.restart) {
             job.restart = false;

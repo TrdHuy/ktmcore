@@ -28,6 +28,12 @@ int main() {
     fx.complete(*fx.take(),clip(3));
     require(fx.overlays({},false,.3,false,{},points).size() == 1, "keep on death");
     require(fx.overlays(points,false,.01).empty() && !fx.attached(), "expire on return");
+    fx.aura(1,3,0,200,true,0,60);
+    require(fx.overlays(points,false,.3,false,{},{},std::array<ActorId,1>{2}).size()==1,"wait for owner turn");
+    require(fx.overlays(points,false,.01,false,{},{},std::array<ActorId,1>{1}).empty(),"expire on owner turn");
+    fx.aura(1,3,0,200,true,0,60);
+    fx.aura(1,3,0,200,false,0,60);
+    require(!fx.attached(),"explicit removal ignores turns");
     fx.cast(1,7,"male","female",1,60,true);
     auto voice = fx.take();
     require(voice && voice->name == "female" && !fx.attached(), "audio independent of visibility");

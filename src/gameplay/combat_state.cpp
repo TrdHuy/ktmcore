@@ -63,6 +63,7 @@ bool Conditions::action_allowed() const { return !active(confusion) && !disabled
 bool Conditions::steer_allowed() const { return move_allowed() && !active(confusion); }
 
 Color Conditions::tint(float owner_alpha) const {
+    if (held_) return {shown_color_.r,shown_color_.g,shown_color_.b,owner_alpha};
     for (auto it = slots_.rbegin(); it != slots_.rend(); ++it) {
         switch (*it) {
             case 4:
@@ -96,6 +97,14 @@ std::optional<Flight> Conditions::change(int key, int op, double lifetime, Posit
     if ((key == pull || key == shove) && target != point)
         return Flight{target,lifetime,true,true};
     return {};
+}
+
+void Conditions::refresh(double dt, bool due) {
+    held_ = !due;
+    if (!due) return;
+    advance(dt);
+    shown_color_ = tint();
+    shown_stun_ = active(stun);
 }
 
 void Conditions::advance(double dt) {
