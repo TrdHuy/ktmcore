@@ -288,7 +288,7 @@ std::vector<Overlay> Effects::overlays(const ActorPoints& points, bool hidden, d
     retire_if(auras_,[&](Aura& job) {
         if (!points.contains(job.owner) && !dead.contains(job.owner)) return true;
         if (job.time >= 0) {
-            const bool due = !turns || std::find(turns->begin(),turns->end(),job.owner)!=turns->end();
+            const bool due = !turns || (job.time-dt <= epsilon && std::find(turns->begin(),turns->end(),job.owner)!=turns->end());
             if (advance_aura_timer(job.time,dt,dead.contains(job.owner),due)) return true;
         }
         if (job.restart) {
