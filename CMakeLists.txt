@@ -12,6 +12,7 @@ add_library(ktmcore STATIC
     src/protocol/welfare.cpp
     src/protocol/dialog.cpp
     src/protocol/mail.cpp
+    src/protocol/social.cpp
     src/protocol/combat.cpp
     src/protocol/inventory.cpp
     src/protocol/forge.cpp
@@ -52,5 +53,6 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(inventory)
         ktmcore_test(dialog)
         ktmcore_test(mail)
+        ktmcore_test(social)
     endif()
 endif()

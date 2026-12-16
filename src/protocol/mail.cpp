@@ -1,3 +1,4 @@
+#include "fields.hpp"
 #include <ktmcore/protocol/mail.hpp>
 #include "../text.hpp"
 #include <algorithm>
@@ -6,27 +7,9 @@ namespace ktmcore::protocol {
 using namespace serialization;
 using std::int64_t;
 
-namespace {
-const Value* field(const Object& row, int tag) {
-    for (const auto& [key,value] : row) if (key == tag) return &value;
-    return nullptr;
-}
-
-const int64_t* number(const Object& row, int tag) {
-    auto value = field(row,tag);
-    return value ? std::get_if<int64_t>(&value->data) : nullptr;
-}
-
-void write(Object& row, int tag, Value value) {
-    for (auto& [key,old] : row) {
-        if (key == tag) {
-            old = std::move(value);
-            return;
-        }
-    }
-    row.emplace_back(tag,std::move(value));
-}
-} // namespace
+using detail::number;
+using detail::field;
+using detail::write;
 
 std::optional<std::string> Mailbox::request(MailAction action, int64_t role, int64_t id, bool refresh) {
     if (action == MailAction::list) {
