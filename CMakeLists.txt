@@ -5,6 +5,7 @@ add_library(ktmcore STATIC
     src/ktmcore.cpp
     src/serialization/framing.cpp
     src/serialization/protobuf.cpp
+    src/serialization/digest.cpp
 )
 add_library(ktmcore::ktmcore ALIAS ktmcore)
 
@@ -18,14 +19,14 @@ set_target_properties(ktmcore PROPERTIES
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     include(CTest)
     if(BUILD_TESTING)
-        add_executable(ktmcore_api_test tests/api_version.cpp)
-        target_link_libraries(ktmcore_api_test PRIVATE ktmcore::ktmcore)
-        add_test(NAME api_version COMMAND ktmcore_api_test)
-        add_executable(ktmcore_framing_test tests/framing.cpp)
-        target_link_libraries(ktmcore_framing_test PRIVATE ktmcore::ktmcore)
-        add_test(NAME framing COMMAND ktmcore_framing_test)
-        add_executable(ktmcore_protobuf_test tests/protobuf.cpp)
-        target_link_libraries(ktmcore_protobuf_test PRIVATE ktmcore::ktmcore)
-        add_test(NAME protobuf COMMAND ktmcore_protobuf_test)
+        function(ktmcore_test name)
+            add_executable(ktmcore_${name}_test tests/${name}.cpp)
+            target_link_libraries(ktmcore_${name}_test PRIVATE ktmcore::ktmcore)
+            add_test(NAME ${name} COMMAND ktmcore_${name}_test)
+        endfunction()
+        ktmcore_test(api_version)
+        ktmcore_test(framing)
+        ktmcore_test(protobuf)
+        ktmcore_test(digest)
     endif()
 endif()
