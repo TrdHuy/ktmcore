@@ -24,6 +24,28 @@ bool Connection::poll(std::uint64_t now, Peer peer, bool readable) {
     return true;
 }
 
+bool Connection::open(int port,std::uint64_t now,bool accepted) {
+    if (!open(port,now)) return false;
+    if (!accepted) close(CloseReason::connect);
+    return accepted;
+}
+bool Connection::send(std::span<const std::uint8_t> bytes,std::uint64_t wall_ms,const Put& put) {
+    bool idle=pending().empty();
+    if (!submit(bytes,wall_ms)) return false;
+    if (!idle) return true;
+    return complete(put?put(pending()):std::nullopt);
+}
+bool Connection::poll(std::uint64_t now,Peer peer,bool readable,const Put& put) {
+    if (!poll(now,peer,readable)) return false;
+    while (!pending().empty()) {
+        auto size=pending().size();
+        auto written=put?put(pending()):std::nullopt;
+        if (!complete(written)) return false;
+        if (*written<size) break;
+    }
+    return true;
+}
+
 void Connection::close(CloseReason reason) {
     if (state_ == State::closed) return;
     state_ = State::closed;

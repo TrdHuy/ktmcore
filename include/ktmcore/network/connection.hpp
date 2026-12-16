@@ -2,6 +2,7 @@
 
 #include <ktmcore/serialization/bytes.hpp>
 #include <optional>
+#include <functional>
 #include <deque>
 #include <span>
 
@@ -14,7 +15,13 @@ enum class CloseReason { none, closed, connect, eof, receive, send, timeout };
 // performs IO and applies returned data. A closed link cannot be reused.
 class Connection {
 public:
+    // A short write, including zero, yields until the next host poll.
+    // A missing result signals a failed write.
+    using Put=std::function<std::optional<std::size_t>(std::span<const std::uint8_t>)>;
     [[nodiscard]] bool open(int port, std::uint64_t now);
+    [[nodiscard]] bool open(int port, std::uint64_t now, bool accepted);
+    [[nodiscard]] bool send(std::span<const std::uint8_t> bytes,std::uint64_t wall_ms,const Put&);
+    [[nodiscard]] bool poll(std::uint64_t now,Peer peer,bool readable,const Put&);
     [[nodiscard]] bool poll(std::uint64_t now, Peer peer, bool readable);
     void close(CloseReason reason = CloseReason::closed);
     [[nodiscard]] State state() const { return state_; }
