@@ -20,6 +20,7 @@ public:
     [[nodiscard]] std::int64_t offset() const { return offset_; }
     void enter(std::int64_t now);
     void clear() { deadlines_.clear(); }
+    void clear_waiting() { waiting_ = 0; }
     void remove(int command) { deadlines_.erase(command); }
     void restart(int command, std::int64_t now);
     [[nodiscard]] bool ready(int command, std::int64_t now) const;
