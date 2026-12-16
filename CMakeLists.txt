@@ -17,6 +17,21 @@ add_library(ktmcore STATIC
     src/protocol/trade.cpp
     src/serialization/layouts.cpp
     src/session/conversion.cpp
+    src/gameplay/combat_run.cpp
+    src/gameplay/combat_state.cpp
+    src/gameplay/consumables.cpp
+    src/gameplay/effects.cpp
+    src/gameplay/feedback.cpp
+    src/gameplay/spells.cpp
+    src/network/services.cpp
+    src/protocol/family.cpp
+    src/protocol/guild.cpp
+    src/protocol/welfare_tabs.cpp
+    src/session/access.cpp
+    src/session/flow.cpp
+    src/session/recovery.cpp
+    src/session/roles.cpp
+    src/session/servers.cpp
     src/ktmcore.cpp
     src/network/channel.cpp
     src/serialization/legacy.cpp
@@ -69,6 +84,12 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_gameplay_test(motion)
         ktmcore_gameplay_test(portals)
         ktmcore_gameplay_test(travel)
+        ktmcore_gameplay_test(combat_run)
+        ktmcore_gameplay_test(combat_state)
+        ktmcore_gameplay_test(consumables)
+        ktmcore_gameplay_test(effects)
+        ktmcore_gameplay_test(feedback)
+        ktmcore_gameplay_test(spells)
         ktmcore_gameplay_test(coordinates)
         ktmcore_gameplay_test(graph)
         ktmcore_gameplay_test(route)
@@ -77,6 +98,15 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(orders)
         ktmcore_test(trade)
         ktmcore_test(word)
+        ktmcore_test(access)
+        ktmcore_test(family)
+        ktmcore_test(flow)
+        ktmcore_test(guild)
+        ktmcore_test(recovery)
+        ktmcore_test(roles)
+        ktmcore_test(servers)
+        ktmcore_test(services)
+        ktmcore_test(welfare_tabs)
         ktmcore_test(api_version)
         ktmcore_test(channel)
         ktmcore_test(codes)
