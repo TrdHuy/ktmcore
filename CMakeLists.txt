@@ -6,6 +6,7 @@ add_library(ktmcore STATIC
     src/network/connection.cpp
     src/network/websocket.cpp
     src/network/timing.cpp
+    src/network/requests.cpp
     src/protocol/dispatch.cpp
     src/serialization/framing.cpp
     src/serialization/protobuf.cpp
@@ -38,5 +39,6 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(connection)
         ktmcore_test(websocket)
         ktmcore_test(timing)
+        ktmcore_test(requests)
     endif()
 endif()
