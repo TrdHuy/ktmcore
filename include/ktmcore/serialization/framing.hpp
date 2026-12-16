@@ -1,11 +1,9 @@
 #pragma once
 
-#include <cstdint>
+#include <ktmcore/serialization/bytes.hpp>
 #include <span>
-#include <vector>
 
 namespace ktmcore::serialization {
-using Bytes = std::vector<std::uint8_t>;
 
 struct Frame {
     std::int32_t command;

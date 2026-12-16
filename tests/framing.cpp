@@ -1,18 +1,11 @@
 #include <ktmcore/serialization/framing.hpp>
 
 #include <algorithm>
-#include <cstdlib>
-#include <iostream>
+#include "test_support.hpp"
 
 namespace {
 using namespace ktmcore::serialization;
 
-void require(bool condition, const char* message) {
-    if (!condition) {
-        std::cerr << message << '\n';
-        std::exit(EXIT_FAILURE);
-    }
-}
 
 void fragmented_server_message() {
     const Bytes input{8, 0, 0, 0, 100, 0, '1', ':', 'o', 'k', ':', '0'};
