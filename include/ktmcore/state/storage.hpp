@@ -17,6 +17,7 @@ public:
     using Rows = std::vector<serialization::Object>;
     [[nodiscard]] bool load(int site, std::span<const std::uint8_t> packet,
                             const serialization::Schema& schema, std::string_view layout = "items");
+    bool move_to_warehouse(std::int64_t db);
     [[nodiscard]] bool replace(int site, Rows rows);
     [[nodiscard]] std::span<const serialization::Object> rows(int site) const;
     [[nodiscard]] std::optional<StorageEvent> add(

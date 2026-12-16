@@ -15,6 +15,17 @@ auto locate(Storage::Rows& rows, std::int64_t db) {
 }
 } // namespace
 
+bool Storage::move_to_warehouse(std::int64_t db) {
+    auto& bag=sites_[0];
+    auto it=locate(bag,db);
+    if (it==bag.end()) return false;
+    auto site=number(*it,7),count=number(*it,9);
+    if (!site || *site!=1 || !count || *count<=0) return false;
+    sites_[1].push_back(std::move(*it));
+    bag.erase(it);
+    return true;
+}
+
 bool Storage::replace(int site, Rows rows) {
     if (!valid(site)) return false;
     sites_[site] = std::move(rows);
