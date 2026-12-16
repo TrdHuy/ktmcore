@@ -2,6 +2,27 @@
 #include "../test_support.hpp"
 using namespace ktmcore::gameplay;
 int main() {
+    // Mono equal-distance order changes at the insertion-sort boundary.
+    std::vector<Player> ties;
+    for (int i = 1; i <= 257; ++i) {
+        ties.push_back({i,5,{10,0},2,false,true,true,true});
+        Population scene{{},ties,{},1,1,true,{}};
+        if (i >= 14 && i <= 26)
+            require(AutoTarget::search(scene,45,true,true,0,{1},-1) == (i <= 16 ? 2 : i-2), "Mono ties");
+        if (i == 65 || i == 257)
+            require(AutoTarget::search(scene,-1,true,true,0,{},1) == (i == 65 ? 35 : 163), "recursive ties");
+    }
+    ties.resize(17);
+    Population scene{{},ties,{},1,1,true,{}};
+    require(AutoTarget::search(scene,45,true,true,0,{1},15) == 14, "skip and exclude after sort");
+    ties[14].point.x = 10.5f;
+    require(AutoTarget::search(scene,10,true,true,0,{1},-1) == 14, "range after sort");
+    require(AutoTarget::search(scene,11,true,true,0,{1},-1) == 15, "fractional distance");
+    ties[16].alive = false;
+    require(AutoTarget::search(scene,45,true,true,0,{1},-1) == 2, "validity before sort");
+    std::array extra{Monster{101,{10,0},5,3,2,0}};
+    scene.monsters = extra;
+    require(AutoTarget::search(scene,45,true,true,0,{1},-1) == 15, "other actors before monster");
     std::array mobs{Monster{1,{111,0},10,3,2,0}, Monster{2,{110.5f,0},20,3,2,0},
                     Monster{3,{100,0},10,3,2,10}};
     std::array players{Player{11,20,{40,0},2,false,true,true,true},

@@ -1,5 +1,6 @@
 #include <ktmcore/gameplay/targeting.hpp>
 #include <algorithm>
+#include <bit>
 
 namespace ktmcore::gameplay {
 namespace {
@@ -8,7 +9,7 @@ struct Candidate {
     ActorId id = -1;
     std::int64_t hp{};
     double distance{};
-    bool conquers{};
+    bool conquers{}, player{}, matches{};
 };
 
 bool nearer(const Candidate& a, const Candidate& b) {
@@ -19,7 +20,69 @@ bool prefer(const Candidate& a, const Candidate& b, bool elemental, bool health)
     if (b.id == -1) return true;
     if (elemental && a.conquers != b.conquers) return !a.conquers;
     if (health && a.hp != b.hp) return elemental ? a.hp > b.hp : a.hp < b.hp;
-    return nearer(a,b);
+    return false; // Stable priority ties preserve the distance ordering.
+}
+
+// List.Sort on the reference Mono runtime is unstable above 16 entries.
+// The truncated distance comparison is not a strict weak ordering, so
+// std::sort cannot reproduce this ordering (including fractional ties).
+using Rows = std::vector<Candidate>;
+bool less_distance(const Candidate& a, const Candidate& b) {
+    return float(a.distance) - float(b.distance) <= -1.0f;
+}
+
+void sift(Rows& rows, int start, int count, int i) {
+    while (2*i+1 < count) {
+        int child = 2*i+1;
+        if (child+1 < count && less_distance(rows[start+child],rows[start+child+1])) ++child;
+        if (!less_distance(rows[start+i],rows[start+child])) break;
+        std::swap(rows[start+i],rows[start+child]);
+        i = child;
+    }
+}
+
+void order(Rows& rows, int lo, int hi, int depth) {
+    auto compare_swap = [&](int a, int b) {
+        if (less_distance(rows[b],rows[a])) std::swap(rows[a],rows[b]);
+    };
+    while (lo < hi) {
+        int n = hi-lo+1;
+        if (n <= 16) {
+            if (n == 3) {
+                compare_swap(lo,lo+1);
+                compare_swap(lo,hi);
+                compare_swap(lo+1,hi);
+            } else {
+                for (int i = lo+1; i <= hi; ++i)
+                    for (int j = i; j > lo && less_distance(rows[j],rows[j-1]); --j)
+                        std::swap(rows[j],rows[j-1]);
+            }
+            return;
+        }
+        if (depth-- == 0) {
+            for (int i = n/2-1; i >= 0; --i) sift(rows,lo,n,i);
+            for (int i = n-1; i > 0; --i) {
+                std::swap(rows[lo],rows[lo+i]);
+                sift(rows,lo,i,0);
+            }
+            return;
+        }
+        int mid = lo+(hi-lo)/2;
+        compare_swap(lo,mid);
+        compare_swap(lo,hi);
+        compare_swap(mid,hi);
+        std::swap(rows[mid],rows[hi-1]);
+        int left = lo, right = hi-1;
+        for (;;) {
+            while (less_distance(rows[++left],rows[hi-1])) {}
+            while (less_distance(rows[hi-1],rows[--right])) {}
+            if (left >= right) break;
+            std::swap(rows[left],rows[right]);
+        }
+        std::swap(rows[left],rows[hi-1]);
+        order(rows,left+1,hi,depth);
+        hi = left-1;
+    }
 }
 
 bool normal(int type) { return type == 0 || type == 5 || type == 6 || type == 8 || type == 9; }
@@ -194,26 +257,32 @@ ActorId AutoTarget::search(const Population& data, int radius, bool pk, bool onl
                            int code, const Exclusions& exclude, ActorId skip) {
     bool elemental = pk && data.rules.elemental;
     bool health = pk ? data.rules.pk_health : data.rules.farm_health;
-    Candidate target, nearest;
-    if (!only_players) {
-        for (auto& mob : data.monsters) {
-            if (mob.id == skip || exclude.contains(mob.id) || !mob.eligible(data.camp)) continue;
-            if (code > 0 ? mob.code != code : data.rules.normal_only && !normal(mob.type)) continue;
-            Candidate row{mob.id,mob.hp,(data.hero-mob.live.value_or(mob.point)).length()};
-            if (row.distance <= range && nearer(row,nearest)) nearest = row;
-            if (row.distance <= radius && prefer(row,target,false,health)) target = row;
-        }
-    }
-    if (code <= 0 && data.allowed) {
+    // MainGame enumerates other players before monsters. Alive and attackable
+    // are scene validity checks. The caller's predicate only runs after sorting.
+    Rows rows;
+    rows.reserve(data.players.size()+data.monsters.size());
+    if (data.allowed) {
         constexpr int conquers[] = {0,2,5,4,1,3};
         for (auto& p : data.players) {
-            if (p.id == skip || exclude.contains(p.id) || !p.alive || !p.nearby || !p.attackable) continue;
+            if (!p.alive || !p.nearby || !p.attackable) continue;
             bool beats = data.element >= 0 && data.element < 6 && conquers[data.element] == p.element;
-            Candidate row{p.id,p.hp,(data.hero-p.point).length(),beats};
-            if (row.distance <= range && nearer(row,nearest)) nearest = row;
-            if (row.distance <= radius && (pk || !health) && prefer(row,target,elemental,health))
-                target = row;
+            rows.push_back({p.id,p.hp,(data.hero-p.point).length(),beats,true,code<=0});
         }
+    }
+    for (auto& mob : data.monsters) {
+        if (!mob.eligible(data.camp)) continue;
+        bool matches = code > 0 ? mob.code == code : !data.rules.normal_only || normal(mob.type);
+        rows.push_back({mob.id,mob.hp,(data.hero-mob.live.value_or(mob.point)).length(),
+                        false,false,!only_players && matches});
+    }
+    order(rows,0,int(rows.size())-1,2*std::bit_width(rows.size()));
+    Candidate target, nearest;
+    for (const auto& row : rows) {
+        if (!row.matches || row.id == skip || exclude.contains(row.id)) continue;
+        if (nearest.id == -1 && row.distance <= range) nearest = row;
+        if (row.distance > radius) continue;
+        if ((pk && (elemental || health) && !row.player) || (!pk && health && row.player)) continue;
+        if (prefer(row,target,elemental,health)) target = row;
     }
     return target.id != -1 ? target.id : nearest.id;
 }
