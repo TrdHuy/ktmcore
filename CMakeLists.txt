@@ -57,6 +57,15 @@ add_library(ktmcore STATIC
     src/session/transition.cpp
     src/session/world.cpp
     src/state/goods.cpp
+    src/gameplay/calendar.cpp
+    src/gameplay/commerce.cpp
+    src/gameplay/conversions.cpp
+    src/gameplay/inspection.cpp
+    src/gameplay/merchant.cpp
+    src/gameplay/rating.cpp
+    src/session/batch.cpp
+    src/session/remote.cpp
+    src/session/social_frames.cpp
     src/ktmcore.cpp
     src/network/channel.cpp
     src/serialization/legacy.cpp
@@ -126,6 +135,12 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_gameplay_test(tracker)
         ktmcore_gameplay_test(buffs)
         ktmcore_gameplay_test(skill_text)
+        ktmcore_gameplay_test(calendar)
+        ktmcore_gameplay_test(commerce)
+        ktmcore_gameplay_test(conversions)
+        ktmcore_gameplay_test(inspection)
+        ktmcore_gameplay_test(merchant)
+        ktmcore_gameplay_test(rating)
         ktmcore_gameplay_test(coordinates)
         ktmcore_gameplay_test(graph)
         ktmcore_gameplay_test(route)
@@ -159,6 +174,10 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(pulse)
         ktmcore_test(transition)
         ktmcore_test(world)
+        ktmcore_test(batch)
+        ktmcore_test(native_link)
+        ktmcore_test(remote)
+        ktmcore_test(social_frames)
         ktmcore_test(api_version)
         ktmcore_test(channel)
         ktmcore_test(codes)
