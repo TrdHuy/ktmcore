@@ -20,6 +20,7 @@ struct Skill {
     std::string target, name, icon, curve;
     int requirement{}, maximum{}, element{};
     std::string short_desc, description;
+    bool horse_limit{};
     bool usable(const School& school) const;
     bool needs_target() const;
     std::string validate(const School& school) const;
