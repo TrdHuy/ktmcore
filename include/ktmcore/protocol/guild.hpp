@@ -40,6 +40,7 @@ struct GuildView {
 class Guild {
 public:
     void clear();
+    [[nodiscard]] bool land_open() const { return opened_; }
     [[nodiscard]] std::optional<GuildView> snapshot();
     [[nodiscard]] GuildRequest request(GuildRole role, const GuildIntent& intent);
     void receive(GuildRole role, GuildOp op, serialization::Object data);

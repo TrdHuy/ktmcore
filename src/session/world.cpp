@@ -6,6 +6,7 @@ namespace ktmcore::session {
 using namespace serialization;
 using namespace state;
 void install_world_layouts(Schema& schema) {
+    schema.try_emplace("families",Layout{{"*family_info"},{{1,{List{}}}}});
     schema.try_emplace("friends",Layout{{"*friend_data"},{{1,{List{}}}}});
     schema.try_emplace("mail",Layout{{"*mail_data"},{{1,{List{}}}}});
     schema.try_emplace("team_change",Layout{{"*team_member_attributes"},{{1,{List{}}}}});
@@ -45,6 +46,12 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     };
     WorldEvent out;
     switch(cmd) {
+    case 50082: case 50084: case 50085: case 50087: case 50089: case 50090: case 50092:
+    case 50100: case 50101: case 50102: case 50103: case 50104: case 50105: case 50106:
+    case 50107: case 50108: case 50109: case 50110: case 50111: case 50113: case 50114:
+    case 50115: case 50116: case 50118: case 50120:
+        groups(frame,schema,out);
+        break;
     case 128: case 129: case 172: case 173: case 175: case 176: case 177:
     case 50032: case 50043: case 50200:
         market(frame,schema,out);
@@ -162,6 +169,8 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
             bot_stage={};
             duel={};
             stalls.clear();
+            family.clear();
+            guild.clear();
             if (team.id()==-1) team.clear();
             else team.dismiss();
         }

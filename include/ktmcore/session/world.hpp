@@ -1,6 +1,8 @@
 #pragma once
 #include <ktmcore/session/transition.hpp>
 #include <ktmcore/protocol/social.hpp>
+#include <ktmcore/protocol/family.hpp>
+#include <ktmcore/protocol/guild.hpp>
 #include <ktmcore/protocol/commerce.hpp>
 #include <ktmcore/protocol/team.hpp>
 #include <ktmcore/protocol/mail.hpp>
@@ -20,6 +22,9 @@ struct WorldEvent {
     protocol::TradeEvent trade;
     protocol::StallReply stall;
     bool top_up=false;
+    protocol::GuildRequest query;
+    std::optional<protocol::InvitationData> invitation;
+    bool unavailable=false;
     protocol::ContactMessage contact;
     std::optional<protocol::DuelNotice> duel;
     std::optional<std::int64_t> mail_error;
@@ -52,6 +57,8 @@ public:
     protocol::Trade trade;
     protocol::Stalls stalls;
     protocol::Shop shop;
+    protocol::Family family;
+    protocol::Guild guild;
     protocol::Team team;
     protocol::Contacts contacts;
     protocol::Mailbox mail;
@@ -65,6 +72,7 @@ public:
     [[nodiscard]] WorldEvent receive(const serialization::Frame&,const serialization::Schema&,bool active,
                                      std::int64_t now_ms=0);
 private:
+    void groups(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void market(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void social(const serialization::Frame&,const serialization::Schema&,bool active,WorldEvent&);
     void remote(const serialization::Frame&,const serialization::Schema&,std::int64_t now_ms,WorldEvent&);

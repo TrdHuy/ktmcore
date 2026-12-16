@@ -22,6 +22,8 @@ class Family {
 public:
     void clear();
     void created();
+    [[nodiscard]] bool listing() const { return listing_; }
+    [[nodiscard]] bool opened() const { return !roster_.data.empty(); }
     void list(std::vector<serialization::Object> rows);
     void load(serialization::Object data);
     void notice(serialization::Value text);
