@@ -30,7 +30,8 @@ public:
     const std::vector<Label>& advance(std::int64_t now, Position origin,
                                      std::optional<Position> hero = {},
                                      const ActorPoints& players = {}, const ActorPoints& monsters = {},
-                                     const ActorPoints& fallen = {});
+                                     const ActorPoints& fallen = {},
+                                     std::optional<std::span<const ActorId>> turns = {});
 private:
     std::array<int,4> active_{};
     std::unordered_map<ActorId,std::deque<Label>> pending_;

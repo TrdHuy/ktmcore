@@ -43,18 +43,17 @@ void Hits::queue(HitEvent event, Position point) {
 
 const std::vector<Label>& Hits::advance(std::int64_t now, Position origin, std::optional<Position> hero,
                                         const ActorPoints& players, const ActorPoints& monsters,
-                                        const ActorPoints& fallen) {
+                                        const ActorPoints& fallen, std::optional<std::span<const ActorId>> turns) {
     std::erase_if(last_,[now](const auto& entry){ return now-entry.second >= 100; });
-    std::erase_if(order_,[&](ActorId id) {
-        if (last_.contains(id)) return false;
+    auto display = [&](ActorId id) {
+        if (last_.contains(id) || !pending_.contains(id)) return;
         auto& queue = pending_.at(id);
         auto row = std::move(queue.front());
         queue.pop_front();
         last_[id] = now;
-        bool empty = queue.empty();
-        if (empty) pending_.erase(id);
+        if (queue.empty()) pending_.erase(id);
         // Even a dropped attempt consumes the target's 100 ms slot.
-        if (active_[row.style] >= 500) return empty;
+        if (active_[row.style] >= 500) return;
         ++active_[row.style];
         if (row.leader && hero) row.point = *hero;
         else if (row.monster) {
@@ -63,8 +62,19 @@ const std::vector<Label>& Hits::advance(std::int64_t now, Position origin, std::
         } else if (players.contains(id)) row.point = players.at(id);
         row.start = now;
         flying_.push_back(std::move(row));
-        return empty;
-    });
+    };
+    if (turns) {
+        // Missing targets may be created later in the same population snapshot.
+        // Only discard their queues once the host has applied the snapshot.
+        for (auto id : order_) {
+            if (pending_.at(id).front().monster && !monsters.contains(id) && !fallen.contains(id))
+                pending_.erase(id);
+        }
+        for (auto id : *turns) display(id);
+    } else {
+        for (auto id : order_) display(id);
+    }
+    std::erase_if(order_,[&](ActorId id){ return !pending_.contains(id); });
     std::erase_if(flying_,[&](const Label& row) {
         if (now-row.start < 1500) return false;
         --active_[row.style];

@@ -19,6 +19,15 @@ int main() {
     require(hits.advance(1500,{}).empty(), "admission before expiry");
     hits.queue({999,4,32,true},{});
     require(hits.advance(1599,{}).empty() && hits.advance(1600,{}).size() == 1, "dropped slot");
+    hits.clear();
+    for (ActorId id : {7,6,1}) hits.queue({id,4,id,true},{});
+    hits.queue({90,4,90,true,false,false,true},{});
+    auto& first = hits.advance(0,{},{},{},{},{},std::array<ActorId,2>{1,6});
+    require(first.size()==2 && first[0].text=="1" && first[1].text=="6","turn order");
+    hits.advance(25,{},{},{},{},{},std::span<const ActorId>{});
+    require(first.size()==2 && first[0].screen.y < -160,"existing labels keep moving");
+    hits.advance(50,{},{},{},{{90,{3,4}}},{},std::array<ActorId,2>{7,90});
+    require(first.size()==3 && first.back().text=="7","next pass and no inherited hits");
     EffectState e;
     require(e.sample(2,true,.6) == 0 && e.sample(2,true,.6) == 1, "timed frames");
     require(e.sample(2,true,.6) == 1 && e.sample(2,true,.6) == 0, "extra yield");
