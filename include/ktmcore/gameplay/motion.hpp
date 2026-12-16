@@ -40,6 +40,7 @@ public:
     static Position follow_point(Position pos, Position target, int speed, bool walk);
     void defer_departure(Position pos, int speed = 0);
     void release_departure();
+    static Position direction(int sector);
     static int heading(Position step);
     static std::vector<int> entry_headings(std::span<const Position> points, Position origin);
     static int sector(double degrees);

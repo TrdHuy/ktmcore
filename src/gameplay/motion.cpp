@@ -52,6 +52,10 @@ void Motion::release_departure() {
     initial = false;
 }
 
+Position Motion::direction(int sector) {
+    return sector >= 0 && sector < 16 ? directions[sector] : Position{};
+}
+
 int Motion::heading(Position step) { return facing_for(angle(step)); }
 
 std::vector<int> Motion::entry_headings(std::span<const Position> points, Position origin) {
