@@ -74,6 +74,30 @@ void full_size_inbound() {
     }
     require(reader.feed(stream) == std::vector<Frame>{{106,body}}, "maximum response size");
 }
+
+void outbound_vectors() {
+    // Synthetic vectors checked independently with little-endian packing and zlib.crc32.
+    require(encode_client_frame(100, {}, 500, 0, 7)
+            == Bytes{7,0,0,0,100,0,223,244,1,0,0}, "empty handshake");
+    const Bytes data{8,2,3,0,255,9};
+    require(encode_client_frame(101, std::span(data).subspan(1,4), 0x12345678, 0xa5, 7)
+            == Bytes{174,165,165,165,201,165,14,221,243,145,183,167,166,165,90},
+            "shifted binary payload, timestamp, checksum and mask");
+    require(encode_client_frame(20, Bytes{49}, 5, 0xff, 7)
+            == Bytes{247,255,255,255,235,255,160,250,255,255,255,206},
+            "unshifted command");
+}
+
+void outbound_size_limit() {
+    const Bytes body(131060, 57);
+    const auto frame = encode_client_frame(100, body, 500, 0);
+    require(frame.size() == 131071 && frame[0] == 251 && frame[1] == 255 && frame[2] == 1,
+            "maximum request length");
+    require(std::equal(body.begin(), body.end(), frame.begin() + 11), "payload altered");
+    for (auto count : {131061, 131072}) {
+        require(encode_client_frame(100, Bytes(count), 0, 0).empty(), "oversized request");
+    }
+}
 } // namespace
 
 int main() {
@@ -81,4 +105,6 @@ int main() {
     invalid_length_requires_reset();
     shifted_and_coalesced();
     full_size_inbound();
+    outbound_vectors();
+    outbound_size_limit();
 }
