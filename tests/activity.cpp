@@ -74,6 +74,22 @@ void monthly_and_special() {
     require(draw_status(3,2) == DrawStatus::short_reply && draw_status(4,1) == DrawStatus::ignore &&
             draw_status(0,1) == DrawStatus::accept, "reply arity");
 }
+
+void bonus_states() {
+    const std::vector<Prize> gifts{{4,2,"item"},{8,6,""}};
+    auto first = bonus_page(BonusKind::first, "1:12", gifts);
+    require(first.summary && first.summary->hint && first.rows.size() == 1 &&
+            first.rows[0].prize.goods == "4,2|8,6", "single prize aggregate");
+    require(bonus_page(BonusKind::first, "1:1x", gifts, 1).summary->amount == 1, "display conversion");
+    require(bonus_page(BonusKind::total, "1:x", gifts).invalid_total, "invalid total");
+    require(bonus_page(BonusKind::daily, "1,x:2", gifts).rows.empty(), "reject partial buttons");
+    auto page = bonus_page(BonusKind::daily, "1,0:2", gifts);
+    require(page.rows.size() == 2 && page.rows[0].state == 1 && page.rows[1].amount == 2, "button rows");
+    auto update = bonus_update("1:27:2,0",page.rows);
+    require(update.changed && page.rows[1].state == 2, "reference uses first returned value");
+    require(bonus_update("-5:27:0",page.rows).error == -5 && !bonus_update("0:27:0,0,0",page.rows).changed,
+            "known error or too many states");
+}
 } // namespace
 
 int main() {
@@ -82,4 +98,5 @@ int main() {
     shell_events();
     rewards();
     monthly_and_special();
+    bonus_states();
 }

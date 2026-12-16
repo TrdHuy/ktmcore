@@ -55,4 +55,32 @@ enum class DrawStatus { accept, ignore, short_reply, missing };
 [[nodiscard]] DrawStatus draw_status(std::int64_t kind, std::size_t count);
 [[nodiscard]] std::optional<std::string> event_request(EventKind kind, std::int64_t action,
                                                       std::int64_t argument);
+
+enum class BonusKind : std::int64_t { first = 1, daily = 27, total = 38, spending = 39 };
+struct Prize {
+    std::int64_t id, threshold;
+    std::string goods;
+};
+struct BonusRow {
+    BonusKind activity;
+    Prize prize;
+    std::int64_t state, amount;
+};
+struct BonusSummary {
+    bool hint;
+    std::int64_t amount;
+};
+struct BonusPage {
+    bool invalid_total = false;
+    std::optional<BonusSummary> summary;
+    std::vector<BonusRow> rows;
+};
+struct BonusUpdate {
+    bool changed = false;
+    std::optional<BonusKind> activity;
+    std::optional<std::int64_t> error;
+};
+[[nodiscard]] BonusPage bonus_page(BonusKind kind, std::string_view state, std::span<const Prize> gifts,
+                                   std::int64_t display_fallback = 0);
+[[nodiscard]] BonusUpdate bonus_update(std::string_view text, std::span<BonusRow> rows);
 } // namespace ktmcore::protocol

@@ -268,4 +268,65 @@ std::optional<std::string> event_request(EventKind kind, std::int64_t action, st
     }
     return {};
 }
+
+BonusPage bonus_page(BonusKind kind, std::string_view state, std::span<const Prize> gifts,
+                     std::int64_t display_fallback) {
+    BonusPage page;
+    if (state.empty()) return page;
+    const auto fields = split_fields(state);
+    const bool strict = kind == BonusKind::total || kind == BonusKind::spending;
+    const auto amount = fields.size() == 2 ? parse_integer(fields[1]) : std::nullopt;
+    if (fields.size() != 2 || (strict && !amount)) {
+        page.invalid_total = strict;
+        return page;
+    }
+    page.summary = BonusSummary{hint(state),amount.value_or(display_fallback)};
+    if (gifts.empty()) return page;
+    if (kind == BonusKind::first) {
+        const auto flag = parse_integer(fields[0]);
+        if (!flag) return page;
+        std::string goods;
+        for (const auto& prize : gifts) {
+            if (!goods.empty()) goods += '|';
+            goods += std::to_string(prize.id) + "," + std::to_string(prize.threshold);
+        }
+        page.rows.push_back({kind,{-1,0,std::move(goods)},*flag,0});
+        return page;
+    }
+    const auto flags = split_fields(fields[0],',');
+    if (!amount || flags.size() != gifts.size()) return page;
+    for (std::size_t i = 0; i < gifts.size(); ++i) {
+        auto flag = parse_integer(flags[i]);
+        if (!flag) {
+            page.rows.clear();
+            break;
+        }
+        page.rows.push_back({kind,gifts[i],*flag,*amount});
+    }
+    return page;
+}
+
+BonusUpdate bonus_update(std::string_view text, std::span<BonusRow> rows) {
+    const auto fields = split_fields(text);
+    if (fields.size() != 3) return {};
+    auto status = parse_integer(fields[0]), id = parse_integer(fields[1]);
+    if (!status || !id) return {};
+    const auto kind = static_cast<BonusKind>(*id);
+    if (kind != BonusKind::first && kind != BonusKind::daily &&
+        kind != BonusKind::total && kind != BonusKind::spending) return {};
+    if (*status == -1 || *status == -20 || *status == -10 ||
+        (kind == BonusKind::daily ? *status == -5 : *status == -30))
+        return {false,kind,status};
+    auto flags = split_fields(fields[2],',');
+    auto first = parse_integer(flags.front());
+    auto remaining = flags.size();
+    const auto matches = [kind](const BonusRow& row) { return row.activity == kind; };
+    if (!first || remaining > static_cast<std::size_t>(std::count_if(rows.begin(),rows.end(),matches))) return {};
+    for (auto& row : rows) {
+        if (!matches(row)) continue;
+        row.state = *first;
+        if (!--remaining) break;
+    }
+    return {true,kind,{}};
+}
 } // namespace ktmcore::protocol
