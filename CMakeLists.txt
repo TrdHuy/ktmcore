@@ -23,6 +23,7 @@ add_library(ktmcore STATIC
     src/gameplay/effects.cpp
     src/gameplay/feedback.cpp
     src/gameplay/spells.cpp
+    src/gameplay/property_dictionary.cpp
     src/network/services.cpp
     src/protocol/family.cpp
     src/protocol/guild.cpp
@@ -147,6 +148,7 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_gameplay_test(effects)
         ktmcore_gameplay_test(feedback)
         ktmcore_gameplay_test(spells)
+        ktmcore_gameplay_test(property_dictionary)
         ktmcore_gameplay_test(bag)
         ktmcore_gameplay_test(interactions)
         ktmcore_gameplay_test(pickup)
