@@ -2,7 +2,14 @@ cmake_minimum_required(VERSION 3.16)
 project(ktmcore LANGUAGES CXX)
 
 add_library(ktmcore STATIC
+    src/gameplay/coordinates.cpp
+    src/gameplay/graph.cpp
+    src/gameplay/route.cpp
     src/ktmcore.cpp
+    src/network/channel.cpp
+    src/serialization/legacy.cpp
+    src/session/ingest.cpp
+    src/state/storage.cpp
     src/network/connection.cpp
     src/network/websocket.cpp
     src/network/timing.cpp
@@ -40,7 +47,20 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
             target_link_libraries(ktmcore_${name}_test PRIVATE ktmcore::ktmcore)
             add_test(NAME ${name} COMMAND ktmcore_${name}_test)
         endfunction()
+        function(ktmcore_gameplay_test name)
+            add_executable(ktmcore_gameplay_${name}_test tests/gameplay/${name}.cpp)
+            target_link_libraries(ktmcore_gameplay_${name}_test PRIVATE ktmcore::ktmcore)
+            add_test(NAME gameplay_${name} COMMAND ktmcore_gameplay_${name}_test)
+        endfunction()
+        ktmcore_gameplay_test(coordinates)
+        ktmcore_gameplay_test(graph)
+        ktmcore_gameplay_test(route)
         ktmcore_test(api_version)
+        ktmcore_test(channel)
+        ktmcore_test(codes)
+        ktmcore_test(ingest)
+        ktmcore_test(legacy)
+        ktmcore_test(storage)
         ktmcore_test(framing)
         ktmcore_test(protobuf)
         ktmcore_test(message)
