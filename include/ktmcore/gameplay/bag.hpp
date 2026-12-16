@@ -38,7 +38,7 @@ struct ForgeSelection {
                                                    BagRows stock, int kind);
 };
 struct ForgeEvent {
-    enum Action { close, add, remove, submit, other } action{};
+    enum Action { close, add, remove, submit, other, choose_kind } action{};
     std::int64_t owner = -1;
     ItemId id{};
     int index{};
