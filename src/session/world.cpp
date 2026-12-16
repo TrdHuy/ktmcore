@@ -45,6 +45,10 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     };
     WorldEvent out;
     switch(cmd) {
+    case 128: case 129: case 172: case 173: case 175: case 176: case 177:
+    case 50032: case 50043: case 50200:
+        market(frame,schema,out);
+        break;
     case 142: case 143: case 144: case 145: case 146:
     case 365: case 366: case 367: case 368:
     case 50034: case 50036: case 50037: case 50053: case 50054: case 50139:
@@ -157,6 +161,7 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
             player_stage={};
             bot_stage={};
             duel={};
+            stalls.clear();
             if (team.id()==-1) team.clear();
             else team.dismiss();
         }

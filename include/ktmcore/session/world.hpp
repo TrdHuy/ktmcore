@@ -1,6 +1,7 @@
 #pragma once
 #include <ktmcore/session/transition.hpp>
 #include <ktmcore/protocol/social.hpp>
+#include <ktmcore/protocol/commerce.hpp>
 #include <ktmcore/protocol/team.hpp>
 #include <ktmcore/protocol/mail.hpp>
 #include <ktmcore/state/abilities.hpp>
@@ -16,6 +17,9 @@ void install_world_layouts(serialization::Schema&);
 struct WorldEvent {
     bool handled=true,level_changed=false,close_revival=false;
     state::Changes changes;
+    protocol::TradeEvent trade;
+    protocol::StallReply stall;
+    bool top_up=false;
     protocol::ContactMessage contact;
     std::optional<protocol::DuelNotice> duel;
     std::optional<std::int64_t> mail_error;
@@ -46,6 +50,8 @@ public:
     state::Hotkeys hotkeys;
     state::Goods goods;
     protocol::Trade trade;
+    protocol::Stalls stalls;
+    protocol::Shop shop;
     protocol::Team team;
     protocol::Contacts contacts;
     protocol::Mailbox mail;
@@ -59,6 +65,7 @@ public:
     [[nodiscard]] WorldEvent receive(const serialization::Frame&,const serialization::Schema&,bool active,
                                      std::int64_t now_ms=0);
 private:
+    void market(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void social(const serialization::Frame&,const serialization::Schema&,bool active,WorldEvent&);
     void remote(const serialization::Frame&,const serialization::Schema&,std::int64_t now_ms,WorldEvent&);
 };
