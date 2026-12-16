@@ -1,0 +1,237 @@
+#include <ktmcore/serialization/message.hpp>
+
+#include <algorithm>
+
+namespace ktmcore::serialization {
+namespace {
+using Kind = std::string_view;
+
+const Value* lookup(const Object& values, std::int32_t key) {
+    for (const auto& [index, value] : values) {
+        if (index == key) return &value;
+    }
+    return nullptr;
+}
+
+Value default_value(Kind type) {
+    if (type == "int" || type == "short" || type == "long" || type == "uint" || type == "date")
+        return Value{std::int64_t{0}};
+    if (type == "float" || type == "double") return Value{0.0};
+    if (type == "bool") return Value{false};
+    return {};
+}
+
+std::optional<Value> read_scalar(Kind type, const ProtoField& field) {
+    if (auto n = std::get_if<std::uint64_t>(&field.value)) {
+        if (type == "bool") return Value{*n != 0};
+        if (type == "long") return Value{static_cast<std::int64_t>(*n)};
+        if (type == "int") return Value{std::int64_t{static_cast<std::int32_t>(*n)}};
+        if (type == "short") return Value{std::int64_t{static_cast<std::int16_t>(*n)}};
+        if (type == "uint") return Value{std::int64_t{static_cast<std::uint32_t>(*n)}};
+    } else if (auto f = std::get_if<float>(&field.value)) {
+        if (type == "float") return Value{static_cast<double>(*f)};
+    } else if (auto d = std::get_if<double>(&field.value)) {
+        if (type == "double") return Value{*d};
+    } else if (auto bytes = std::get_if<Bytes>(&field.value)) {
+        if (type == "bytes") return Value{*bytes};
+        if (type == "text") return Value{std::string(bytes->begin(), bytes->end())};
+        if (type == "date") {
+            DateFields date{};
+            auto data = std::span(*bytes);
+            while (!data.empty()) {
+                auto part = read_field(data);
+                if (!part) return std::nullopt;
+                if (part->number > 2) continue;
+                auto n = std::get_if<std::uint64_t>(&part->value);
+                if (!n) return std::nullopt;
+                if (part->number == 1) date.delta = *n;
+                else date.scale = static_cast<std::uint32_t>(*n);
+            }
+            if (auto ticks = join_ticks(date)) return Value{*ticks};
+        }
+    }
+    return std::nullopt;
+}
+
+bool write_scalar(Bytes& out, std::uint32_t number, Kind type, const Value& value, bool required) {
+    if (auto n = std::get_if<std::int64_t>(&value.data)) {
+        if (type == "date") {
+            auto pair = split_ticks(*n);
+            if (!pair) return false;
+            Bytes data;
+            if (pair->delta && !append_field(data, {1, pair->delta})) return false;
+            if (pair->scale && !append_field(data, {2, std::uint64_t{pair->scale}})) return false;
+            return append_field(out, {number, std::move(data)});
+        }
+        if (type != "int" && type != "long" && type != "short" && type != "uint") return false;
+        return (!required && !*n) || append_field(out, {number, static_cast<std::uint64_t>(*n)});
+    }
+    if (auto b = std::get_if<bool>(&value.data); b && type == "bool") {
+        return (!required && !*b) || append_field(out, {number, std::uint64_t{*b}});
+    }
+    if (auto d = std::get_if<double>(&value.data)) {
+        if (type == "float") return (!required && !*d) || append_field(out, {number, static_cast<float>(*d)});
+        if (type == "double") return (!required && !*d) || append_field(out, {number, *d});
+    }
+    if (auto text = std::get_if<std::string>(&value.data); text && type == "text")
+        return append_field(out, {number, Bytes(text->begin(), text->end())});
+    if (auto bytes = std::get_if<Bytes>(&value.data); bytes && type == "bytes")
+        return append_field(out, {number, *bytes});
+    return false;
+}
+
+struct Codec {
+    const Schema& schema;
+    unsigned depth;
+
+    std::optional<Object> decode(Kind name, std::span<const std::uint8_t> data,
+                                 std::vector<std::uint32_t> required = {}) const;
+    std::optional<Bytes> encode(Kind name, const Object& values) const;
+
+    bool read_into(Value& slot, Kind kind, const ProtoField& field) const {
+        const bool repeat = kind.starts_with('*');
+        if (repeat) kind.remove_prefix(1);
+        std::optional<Value> value;
+        if (schema.contains(kind)) {
+            const auto* bytes = std::get_if<Bytes>(&field.value);
+            if (!bytes) return false;
+            auto object = Codec{schema, depth + 1}.decode(kind, *bytes);
+            if (!object) return false;
+            value = Value{std::move(*object)};
+        } else {
+            value = read_scalar(kind, field);
+        }
+        if (!value) return false;
+        if (!repeat) {
+            slot = std::move(*value);
+            return true;
+        }
+        if (std::holds_alternative<std::monostate>(slot.data)) slot.data = List{};
+        auto* list = std::get_if<List>(&slot.data);
+        if (!list) return false;
+        list->push_back(std::move(*value));
+        return true;
+    }
+
+    bool read_entry(Value& slot, Kind kind, const ProtoField& field,
+                    std::map<std::int32_t, std::size_t>& positions) const {
+        const auto* bytes = std::get_if<Bytes>(&field.value);
+        if (!bytes) return false;
+        const bool repeat = kind.starts_with('*');
+        bool has_key = false;
+        std::int32_t key = 0;
+        Value value;
+        if (repeat) value.data = List{};
+        auto data = std::span(*bytes);
+        while (!data.empty()) {
+            auto part = read_field(data);
+            if (!part) return false;
+            if (part->number == 1) {
+                auto n = std::get_if<std::uint64_t>(&part->value);
+                if (!n) return false;
+                key = static_cast<std::int32_t>(*n);
+                has_key = true;
+            } else if (part->number == 2 && !read_into(value, kind, *part)) {
+                return false;
+            }
+        }
+        if ((repeat && !has_key) || std::holds_alternative<std::monostate>(value.data)) return false;
+        if (std::holds_alternative<std::monostate>(slot.data)) slot.data = Object{};
+        auto* entries = std::get_if<Object>(&slot.data);
+        if (!entries) return false;
+        if (positions.empty()) {
+            for (std::size_t i = 0; i < entries->size(); ++i) positions.emplace((*entries)[i].first, i);
+        }
+        const auto [it, inserted] = positions.emplace(key, entries->size());
+        if (inserted) entries->emplace_back(key, std::move(value));
+        else (*entries)[it->second].second = std::move(value);
+        return true;
+    }
+
+    bool write_value(Bytes& out, std::uint32_t number, Kind kind, const Value& value,
+                     bool required) const {
+        if (kind.starts_with('*')) {
+            const auto* list = std::get_if<List>(&value.data);
+            if (!list) return false;
+            for (const auto& element : *list) {
+                if (!write_value(out, number, kind.substr(1), element, true)) return false;
+            }
+            return true;
+        }
+        if (kind.starts_with('%')) {
+            const auto* entries = std::get_if<Object>(&value.data);
+            if (!entries) return false;
+            for (const auto& [key, element] : *entries) {
+                Bytes pair;
+                if (!append_field(pair, {1, static_cast<std::uint64_t>(key)}) ||
+                    !write_value(pair, 2, kind.substr(1), element, true) ||
+                    !append_field(out, {number, std::move(pair)})) return false;
+            }
+            return true;
+        }
+        if (!schema.contains(kind)) return write_scalar(out, number, kind, value, required);
+        const auto* child = std::get_if<Object>(&value.data);
+        if (!child) return false;
+        auto bytes = Codec{schema, depth + 1}.encode(kind, *child);
+        return bytes && append_field(out, {number, std::move(*bytes)});
+    }
+};
+
+std::optional<Object> Codec::decode(Kind name, std::span<const std::uint8_t> data,
+                                    std::vector<std::uint32_t> required) const {
+    if (depth > 64) return std::nullopt;
+    const auto item = schema.find(name);
+    if (item == schema.end()) return std::nullopt;
+    const auto& [types, defaults] = item->second;
+    List values(types.size());
+    std::map<std::uint32_t, std::map<std::int32_t, std::size_t>> positions;
+    for (std::size_t i = 0; i < types.size(); ++i) {
+        const auto* initial = lookup(defaults, static_cast<std::int32_t>(i + 1));
+        values[i] = initial ? *initial : default_value(types[i]);
+    }
+    while (!data.empty()) {
+        auto field = read_field(data);
+        if (!field) return std::nullopt;
+        const auto i = field->number - 1;
+        if (i >= types.size() || types[i] == "-") continue;
+        std::erase(required, field->number);
+        const Kind kind = types[i];
+        if (kind.starts_with('%')) {
+            if (!read_entry(values[i], kind.substr(1), *field, positions[i])) return std::nullopt;
+        } else if (!read_into(values[i], kind, *field)) return std::nullopt;
+    }
+    if (!required.empty()) return std::nullopt;
+    Object result;
+    for (std::size_t i = 0; i < types.size(); ++i) {
+        if (types[i] != "-") result.emplace_back(i + 1, std::move(values[i]));
+    }
+    return result;
+}
+
+std::optional<Bytes> Codec::encode(Kind name, const Object& values) const {
+    if (depth > 64) return std::nullopt;
+    const auto item = schema.find(name);
+    if (item == schema.end()) return std::nullopt;
+    Bytes out;
+    const auto& types = item->second.types;
+    for (std::size_t i = 0; i < types.size(); ++i) {
+        if (types[i] == "-") continue;
+        const auto number = static_cast<std::uint32_t>(i + 1);
+        const auto* value = lookup(values, number);
+        if (!value || std::holds_alternative<std::monostate>(value->data)) continue;
+        if (!write_value(out, number, types[i], *value, false)) return std::nullopt;
+    }
+    return out;
+}
+} // namespace
+
+std::optional<Object> decode_message(const Schema& schema, Kind name,
+                                     std::span<const std::uint8_t> data,
+                                     std::vector<std::uint32_t> required) {
+    return Codec{schema, 0}.decode(name, data, std::move(required));
+}
+
+std::optional<Bytes> encode_message(const Schema& schema, Kind name, const Object& values) {
+    return Codec{schema, 0}.encode(name, values);
+}
+} // namespace ktmcore::serialization
