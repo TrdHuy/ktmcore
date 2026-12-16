@@ -17,6 +17,13 @@ struct WorldEvent {
     state::Refresh refresh=state::Refresh::none;
     std::optional<std::pair<std::int64_t,std::int64_t>> peer_health;
     std::optional<state::Relocation> relocation;
+    std::optional<state::Steering> arrival;
+    std::optional<std::int64_t> left,gear;
+    struct Motion {
+        state::Entity data;
+        bool monster,leader,path,speed,stop;
+    };
+    std::optional<Motion> motion;
     std::optional<state::Posture> posture;
     std::optional<state::BuffEvent> buff;
     std::optional<std::int64_t> balance;
@@ -27,6 +34,7 @@ struct WorldEvent {
 class World {
 public:
     state::Character character;
+    state::RoleQueue player_stage,bot_stage;
     state::Population population;
     state::Hotkeys hotkeys;
     state::Goods goods;
@@ -37,6 +45,9 @@ public:
     void bind(serialization::Object);
     // Input is already accepted by Ingest. The host unwraps compressed messages
     // only for commands that permit compression, and forwards other bodies as-is.
-    [[nodiscard]] WorldEvent receive(const serialization::Frame&,const serialization::Schema&,bool active);
+    [[nodiscard]] WorldEvent receive(const serialization::Frame&,const serialization::Schema&,bool active,
+                                     std::int64_t now_ms=0);
+private:
+    void remote(const serialization::Frame&,const serialization::Schema&,std::int64_t now_ms,WorldEvent&);
 };
 } // namespace ktmcore::session

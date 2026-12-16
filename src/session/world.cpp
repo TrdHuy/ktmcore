@@ -29,7 +29,7 @@ void World::bind(Object fields) {
     goods.bind(role.number(1),std::move(bag));
     goods.silver=role.number(42);
 }
-WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active) {
+WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,std::int64_t now_ms) {
     auto& role=character.role;
     auto id=role.number(1);
     auto cmd=frame.command;
@@ -40,7 +40,11 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active) {
     };
     WorldEvent out;
     switch(cmd) {
-    case 147: case 148: case 408: case 409: case 122: case 127:
+    case 107: case 110: case 127: case 211: case 413: case 45019:
+    case 50046: case 50073: case 50074: case 50134:
+        remote(frame,schema,now_ms,out);
+        break;
+    case 147: case 148: case 408: case 409: case 122:
     case 50039: case 50040: case 50050: case 50051:
         population.receive(cmd,body,role.number(12),schema,items);
         break;
@@ -137,6 +141,7 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active) {
     case 123:
         out.map_reply=transition.receive(body,id,character,population,trade,
             protocol::detail::number(role.fields,34)?role.number(34):-1,schema);
+        if (out.map_reply->transfer) { player_stage={}; bot_stage={}; }
         out.close_revival=out.map_reply->close_revival;
         break;
     default:

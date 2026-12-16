@@ -1,16 +1,22 @@
 #pragma once
 #include <ktmcore/serialization/message.hpp>
+#include <array>
 #include <deque>
 #include <memory>
 #include <set>
 
 namespace ktmcore::state {
 using std::int64_t;
+struct Appearance {
+    std::array<int64_t,5> gear;
+    int64_t forge,series;
+};
 struct Entity {
     explicit Entity(serialization::Object row={}):fields(std::move(row)) {}
     serialization::Object fields;
     std::optional<int64_t> task={};
     int64_t serial=0;
+    std::optional<Appearance> appearance;
     [[nodiscard]] int64_t number(int key) const;
     [[nodiscard]] std::string text(int key) const;
     void set(int key,int64_t value);
