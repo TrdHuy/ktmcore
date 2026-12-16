@@ -1,4 +1,5 @@
 #include <ktmcore/serialization/envelope.hpp>
+#include <algorithm>
 #include "test_support.hpp"
 
 int main() {
@@ -28,4 +29,24 @@ int main() {
     auto parts = split_envelope(encoded);
     require(parts && parts->prefix.size() == 5 && parts->encoded.size() == 4 &&
             parts->encoded[0] == 'a', "payload boundary");
+    ResourceBlock reader;
+    const Bytes key(128, 0x32);
+    require(!reader.open(Bytes(135), key), "undersized header");
+    require(!reader.open(Bytes(140), Bytes(127)), "invalid mask size");
+    require(reader.step(1) == BlockStep::invalid, "uninitialized reader");
+    for (std::size_t count = 0; count < 300; ++count) {
+        Bytes source(count + 136);
+        for (std::size_t i = 0; i < source.size(); ++i) source[i] = static_cast<std::uint8_t>(i);
+        require(reader.open(source, key) && reader.encode(), "encode resource");
+        const auto cipher = reader.bytes();
+        require(std::equal(source.begin(), source.begin() + 136, cipher.begin()), "header changed");
+        require(reader.open(cipher, key), "decode resource");
+        require(reader.step(0) == BlockStep::invalid, "zero operation budget");
+        std::size_t slices = 1;
+        while (reader.step(5) == BlockStep::busy) ++slices;
+        const auto width = (count + 3) / 4;
+        const auto total = width + (count > 3 * width ? count - 3 * width : 0) + count;
+        require(slices == (total ? (total + 4) / 5 : 1), "slice accounting");
+        require(reader.bytes() == source, "inverse transform");
+    }
 }

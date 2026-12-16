@@ -36,4 +36,50 @@ std::optional<EnvelopeView> split_envelope(std::span<const std::uint8_t> input) 
     if (input.size() <= start || (input.size() - start) % 4 != 0) return std::nullopt;
     return EnvelopeView{input.first(start), input.subspan(start)};
 }
+
+namespace {
+constexpr std::size_t header_size = 136;
+constexpr std::size_t mask_size = 128;
+} // namespace
+
+bool ResourceBlock::open(Bytes data, std::span<const std::uint8_t> mask) {
+    if (data.size() < header_size || mask.size() != mask_size) return false;
+    mask_.assign(mask.begin(), mask.end());
+    data_ = std::move(data);
+    const auto count = data_.size() - header_size;
+    width_ = (count + 3) / 4;
+    tail_ = count > 3 * width_ ? count - 3 * width_ : 0;
+    cursor_ = 0;
+    return true;
+}
+
+bool ResourceBlock::encode() {
+    if (mask_.empty()) return false;
+    auto payload = std::span(data_).subspan(header_size);
+    for (std::size_t i = 0; i < payload.size(); ++i) payload[i] ^= mask_[i % mask_size];
+    for (std::size_t i = 0; i < tail_; i += 2) std::swap(payload[2 * width_ + i], payload[3 * width_ + i]);
+    for (std::size_t i = 1; i < width_; i += 2) std::swap(payload[i], payload[width_ + i]);
+    return true;
+}
+
+BlockStep ResourceBlock::step(std::size_t budget) {
+    if (!budget || mask_.empty()) return BlockStep::invalid;
+    auto payload = std::span(data_).subspan(header_size);
+    const auto total = width_ + tail_ + payload.size();
+    // The reference counts a skipped swap as an operation as well.
+    while (cursor_ < total && budget > 0) {
+        --budget;
+        if (cursor_ < width_) {
+            if (cursor_ % 2) std::swap(payload[cursor_], payload[cursor_ + width_]);
+        } else if (cursor_ < width_ + tail_) {
+            const auto i = cursor_ - width_;
+            if (i % 2 == 0) std::swap(payload[2 * width_ + i], payload[3 * width_ + i]);
+        } else {
+            const auto i = cursor_ - width_ - tail_;
+            payload[i] ^= mask_[i % mask_size];
+        }
+        ++cursor_;
+    }
+    return cursor_ == total ? BlockStep::complete : BlockStep::busy;
+}
 } // namespace ktmcore::serialization

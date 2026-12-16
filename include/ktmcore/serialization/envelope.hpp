@@ -69,4 +69,18 @@ public:
         return block;
     }
 };
+
+enum class BlockStep { invalid, busy, complete };
+
+class ResourceBlock {
+public:
+    [[nodiscard]] bool open(Bytes data, std::span<const std::uint8_t> mask);
+    [[nodiscard]] bool encode();
+    [[nodiscard]] BlockStep step(std::size_t budget);
+    [[nodiscard]] const Bytes& bytes() const noexcept { return data_; }
+
+private:
+    Bytes data_, mask_;
+    std::size_t width_ = 0, tail_ = 0, cursor_ = 0;
+};
 } // namespace ktmcore::serialization
