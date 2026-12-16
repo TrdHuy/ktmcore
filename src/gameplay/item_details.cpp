@@ -36,11 +36,8 @@ void rich(Lines& out, const string& text, const string& color = "ffffff") {
 bool inverted(const string& name) {
     return name.find("_resisttime") != string::npos || name.find("_resistrate") != string::npos;
 }
-Args arguments(Values v) {
-    int64_t tenths = int64_t(v[1])*10/18;
-    string amount = tenths < 0 ? "-" : "";
-    amount += to_string(std::abs(tenths)/10)+"."+to_string(std::abs(tenths)%10);
-    return {Conversions::signed_label(v[0]),amount,to_string(v[2])};
+Args arguments(const SymbolText& symbols, Values v) {
+    return {Conversions::signed_label(v[0]),symbols.argument("1/18",v),to_string(v[2])};
 }
 std::optional<int> integer(std::string_view token) {
     auto first = token.find_first_not_of(" \t\r\n");
@@ -219,7 +216,7 @@ void ItemDetails::attributes(const DetailItem& item, const BagItem& row, int ser
                     int offset = rolled ? offsets[i*3+k] : 0;
                     if (offset != -1) values[k] = base.values[k]+offset;
                 }
-                args = arguments(values);
+                args = arguments(symbols,values);
             } else {
                 auto base = rating.modifier(prop);
                 auto up = rating.modifier({name,int(prop.level+row.item.forge),prop.index});
@@ -228,10 +225,10 @@ void ItemDetails::attributes(const DetailItem& item, const BagItem& row, int ser
                     for (std::size_t k = 0; k < 3; ++k)
                         values[k] = scale_roll(*base,*up,k,offsets[i*3+k]);
                     if (group == 7 && inverted(name)) values[0] = -values[0];
-                    args = arguments(values);
+                    args = arguments(symbols,values);
                     bounds = " "+tint("("+to_string(up->minimum[0])+" - "+to_string(up->maximum[0])+")","ff4de4");
                 } else {
-                    args = arguments(up->minimum);
+                    args = arguments(symbols,up->minimum);
                     args[0] += " đến "+to_string(up->maximum[0]);
                 }
             }
@@ -265,7 +262,7 @@ void ItemDetails::enhancement(const DetailItem& item, int forge, int series, Lin
         }
         auto values = step.values;
         if (inverted(step.name)) values[0] = -values[0];
-        auto args = arguments(values);
+        auto args = arguments(symbols,values);
         bool reached = forge >= step.index;
         if (step.name == "ignoreresist_p") args = {reached ? element(series) : element_name(series),args[0]};
         auto prefix = "(+"+to_string(step.index)+") ";

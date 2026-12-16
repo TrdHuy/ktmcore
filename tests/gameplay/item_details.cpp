@@ -41,6 +41,13 @@ int main() {
     auto pair = details.details(row,context);
     require(pair && !pair->other && pair->main.price == "Giá bán: 50 Bạc" &&
             has(pair->main,"Plus +40 (30 - 50)","c2c2c2"),"first unknown gear blocks comparison");
+    symbols.ids["timer"] = 2;
+    symbols.descriptions[2] = "Delay {1}";
+    item.enhancement = {{"timer",1,{0,18,0}},{"timer",1,{0,-1,0}},{"timer",1,{0,2147483647,0}}};
+    auto timers = details.details(row,context);
+    require(timers && has(timers->main,"(+1) Delay 1") && has(timers->main,"(+1) Delay -0") &&
+            has(timers->main,"(+1) Delay 119304650"),"equipment duration labels match skill descriptions");
+    item.enhancement.clear();
     context.owned->erase(context.owned->begin());
     auto& unlock = context.owned->emplace_back();
     unlock.item = {70,5,101,0,0,1,0,0};

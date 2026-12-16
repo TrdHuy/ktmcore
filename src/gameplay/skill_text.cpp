@@ -57,8 +57,19 @@ std::string SymbolText::argument(std::string_view op, const Numbers& v) const {
     if (op.size() == 1) return plus ? sign(number) : std::to_string(number);
     auto divisor = op.substr(1);
     if (divisor != "/18" && divisor != "/100") return {};
+    // Utils.Truncate(float, 1) scales in double, then returns a single.
+    // Keep the negative zero and shortest round-tripping integer used by .NET.
     float time = float(number)/(divisor == "/18" ? 18.f : 100.f);
-    auto tenths = std::int64_t(double(time)*10);
+    float duration = float(std::trunc(double(time)*10)/10);
+    if (duration == 0) return std::signbit(duration) ? "-0" : "0";
+    if (std::abs(duration) >= 16777216.f) {
+        // Int32 / 18 has at most nine decimal digits and a ULP of at most 8.
+        for (int unit : {100,10}) {
+            auto value = std::llround(double(duration)/unit)*unit;
+            if (float(value) == duration) return std::to_string(value);
+        }
+    }
+    auto tenths = std::int64_t(std::nearbyint(double(duration)*10));
     auto text = std::to_string(tenths/10);
     if (tenths < 0 && tenths > -10) text = "-0";
     if (tenths%10) text += "."+std::to_string(std::abs(tenths%10));

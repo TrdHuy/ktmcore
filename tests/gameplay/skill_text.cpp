@@ -5,6 +5,15 @@ using namespace ktmcore::gameplay;
 int main() {
     Spells book;
     SymbolText symbols;
+    require(symbols.argument("1/18",{0,-1,0})=="-0" &&
+            symbols.argument("2/100",{0,0,-9})=="-0", "signed zero after truncation");
+    require(symbols.argument("0/18",{18,0,0})=="1" &&
+            symbols.argument("0/18",{17,0,0})=="0.9" &&
+            symbols.argument("0/100",{-10,0,0})=="-0.1", "fractional duration labels");
+    require(symbols.argument("0/18",{2147483647,0,0})=="119304650" &&
+            symbols.argument("0/18",{-2147483647-1,0,0})=="-119304650" &&
+            symbols.argument("0/100",{16777219,0,0})=="167772.2" &&
+            symbols.argument("0/100",{191189031,0,0})=="1911890.2", "single precision duration labels");
     SkillText view(book,symbols);
     auto& target = book.skills[64];
     target.id = 64;
