@@ -49,4 +49,16 @@ int main(int argc,char**) {
     peers[3]=std::make_shared<Entity>();
     scene.sync(player,peers,{1,3});
     require(scene.entries(player)[0]==peers[3],"vacancy reuse");
+    SceneObjects query;
+    query.add(player,4,{});
+    query.add(player,5,peers[1]);
+    query.add(drop,6,peers[1]);
+    query.add(bot,6,peers[3]);
+    require(query.find_objects().size()==3,"untyped skips null entries");
+    auto snapshot=query.find_objects(Family::object);
+    require(snapshot==std::vector<Record>{peers[1],peers[3]},"typed query checks first slot");
+    require(query.find_objects(Family::goods)==std::vector<Record>{peers[1]},"drop filter");
+    require(query.find_objects(Family::sprite)==std::vector<Record>{peers[3]},"sprite filter");
+    query.clear();
+    require(snapshot.size()==2 && query.find_objects().empty(),"detached snapshot");
 }

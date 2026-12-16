@@ -70,6 +70,20 @@ std::vector<Record> SceneObjects::entries(std::optional<Group> kind) const {
     }
     return rows;
 }
+std::vector<Record> SceneObjects::find_objects(Family family) const {
+    std::vector<Record> result;
+    for (unsigned i=0;i<groups.size();++i) {
+        auto kind = Group(i);
+        if (family==Family::goods && kind!=Group::drop) continue;
+        if (family==Family::teleport && kind!=Group::portal) continue;
+        if (family==Family::sprite && (kind==Group::drop || kind==Group::portal)) continue;
+        const auto& table = groups[i];
+        const auto order = table.ordered();
+        if (order.empty() || (family!=Family::any && !table.records.at(order.front()))) continue;
+        for (auto id : order) if (auto row=table.records.at(id)) result.push_back(row);
+    }
+    return result;
+}
 std::vector<Record> SceneObjects::frame(Group kind) {
     if (kind==Group::gather || kind==Group::area || kind==Group::portal) return {};
     std::vector<Record> rows;
