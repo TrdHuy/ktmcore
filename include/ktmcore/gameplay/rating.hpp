@@ -48,6 +48,7 @@ struct StallEntry {
     std::int64_t price{};
     std::string icon{}, name{}, color{};
     int tier{};
+    bool allowed{};
 };
 using StallEntries = std::vector<StallEntry>;
 struct StallItems {
