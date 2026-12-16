@@ -1,7 +1,7 @@
 #include <ktmcore/network/timing.hpp>
 #include <ktmcore/serialization/message.hpp>
 
-#include <charconv>
+#include "../text.hpp"
 #include <optional>
 
 namespace ktmcore::network {
@@ -75,19 +75,6 @@ std::int64_t Timing::label(std::int64_t now) const {
 }
 
 namespace {
-std::optional<std::int64_t> parse_integer(std::string_view text) {
-    if (text.starts_with('+')) {
-        text.remove_prefix(1);
-        if (text.starts_with('-')) return std::nullopt;
-    }
-    if (text.empty()) return std::nullopt;
-    std::int64_t value;
-    const auto end = text.data() + text.size();
-    auto result = std::from_chars(text.data(), end, value);
-    if (result.ec != std::errc{} || result.ptr != end) return std::nullopt;
-    return value;
-}
-
 // Match the 64-bit wrapping clock arithmetic of the scripting runtime.
 std::int64_t difference(std::int64_t a, std::int64_t b) {
     return static_cast<std::int64_t>(static_cast<std::uint64_t>(a) - static_cast<std::uint64_t>(b));
