@@ -187,7 +187,13 @@ std::optional<Object> Codec::decode(Kind name, std::span<const std::uint8_t> dat
     std::map<std::uint32_t, std::map<std::int32_t, std::size_t>> positions;
     for (std::size_t i = 0; i < types.size(); ++i) {
         const auto* initial = lookup(defaults, static_cast<std::int32_t>(i + 1));
-        values[i] = initial ? *initial : default_value(types[i]);
+        // An explicit default for a nested message initializes its own
+        // fields too. An absent optional submessage remains null.
+        if (initial && schema.contains(types[i])) {
+            auto child = Codec{schema,depth+1}.decode(types[i],{},{});
+            if (!child) return std::nullopt;
+            values[i].data = std::move(*child);
+        } else values[i] = initial ? *initial : default_value(types[i]);
     }
     while (!data.empty()) {
         auto field = read_field(data);
