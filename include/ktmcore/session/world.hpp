@@ -1,4 +1,5 @@
 #pragma once
+#include <ktmcore/session/combat_frames.hpp>
 #include <ktmcore/session/transition.hpp>
 #include <ktmcore/session/rewards.hpp>
 #include <ktmcore/protocol/social.hpp>
@@ -44,6 +45,7 @@ struct WorldEvent {
     RewardUpdate reward;
     ActivityUpdate activity;
     ProfileUpdate profile;
+    CombatUpdate combat;
     SceneUpdate scene;
     using Task=std::variant<serialization::Object,std::vector<std::int32_t>>;
     std::optional<Task> task;
@@ -114,6 +116,7 @@ private:
     void profile(const serialization::Frame&,const serialization::Schema&,ProfileUpdate&);
     void quest(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void scene(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
+    void combat(const serialization::Frame&,const serialization::Schema&,std::int64_t now,CombatUpdate&);
     void groups(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void market(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void social(const serialization::Frame&,const serialization::Schema&,bool active,WorldEvent&);

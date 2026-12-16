@@ -13,6 +13,9 @@ void install_world_layouts(Schema& schema) {
     schema.try_emplace("npc_states",Layout{{"*npctask_state"},{{1,{List{}}}}});
     schema.try_emplace("specials",Layout{{"*local_map_monster_data"},{{1,{List{}}}}});
     schema.try_emplace("owners",Layout{{"*guild_war_mini_map"},{{1,{List{}}}}});
+    schema.try_emplace("results",Layout{{"*skill_result"},{{1,{List{}}}}});
+    schema.try_emplace("flights",Layout{{"*g2_c_create_bullet"},{{1,{List{}}}}});
+    schema.try_emplace("bursts",Layout{{"*g2_c_bullet_explode"},{{1,{List{}}}}});
     schema.try_emplace("families",Layout{{"*family_info"},{{1,{List{}}}}});
     schema.try_emplace("friends",Layout{{"*friend_data"},{{1,{List{}}}}});
     schema.try_emplace("mail",Layout{{"*mail_data"},{{1,{List{}}}}});
@@ -68,6 +71,10 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
         break;
     case 119: case 153: case 154: case 50042: case 50123: case 50150: case 50153:
         scene(frame,schema,out);
+        break;
+    case 45009: case 45010: case 45012: case 45013: case 45014: case 45017: case 45018:
+    case 45021: case 45022: case 45023: case 50012: case 50013:
+        combat(frame,schema,now_ms,out.combat);
         break;
     case 163:
         if (auto update=protocol::forge_notice(text(),id))
