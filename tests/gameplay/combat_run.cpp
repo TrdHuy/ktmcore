@@ -1,0 +1,51 @@
+#include <ktmcore/gameplay/combat_run.hpp>
+#include "../test_support.hpp"
+using namespace ktmcore::gameplay;
+int main() {
+    Spells book;
+    std::vector<Learned> learned{{98,1},{110,1},{14,1}};
+    for (int id : {98,110,14,1}) book.skills[id].id = id;
+    book.skills[14].type = 2;
+    book.skills[14].target = "team";
+    CombatSkills data{book,{5,0,{},false},learned,true,{25,20,10},0};
+    Healing h;
+    h.role = 1;
+    h.heal = h.revive = true;
+    h.threshold = 30;
+    h.maximum = 100;
+    Aid aid;
+    require(aid.select(0,data,&h)->target == 1, "self");
+    require(!aid.select(999,data,&h), "heal interval");
+    h.grouped = true;
+    h.members = {{2,0,100,"a"},{3,10,100,"b"}};
+    h.players[2] = {{600,0},20,{}};
+    h.players[3] = {{500,0},0,{}};
+    require(!aid.select(1000,data,&h) && aid.drain().size() == 2, "notify before range");
+    h.players[3].point.x = 499;
+    require(!aid.select(2000,data,&h,true,true) && aid.drain().size() == 3, "PK invalidation");
+    require(aid.select(3000,data,&h)->id == 110, "revive");
+    h.players[2].point.x = 599;
+    require(aid.select(4000,data,&h)->id == 98, "live target with stale HP");
+    h.grouped = h.heal = h.revive = false;
+    h.effects.insert(14);
+    require(!aid.select(10000,data,&h), "existing effect");
+    h.server_effects.emplace();
+    require(aid.select(20000,data,&h)->id == 14, "authoritative empty list");
+    CombatRun run;
+    run.start(7,9,{1,2},0);
+    run.configure(std::array{98,110},{},data);
+    require(run.select(false,1,data,true) == 98, "first");
+    run.used();
+    require(run.select(false,1,data,true) == 110, "rotate");
+    learned[0].cooldown = learned[1].cooldown = 500;
+    require(run.select(false,1,data,true) == 1, "fallback");
+    data.now = 500;
+    require(run.select(false,1,data,false) == 1 && run.chosen == 98, "sticky primary");
+    require(!run.before_attack(10000,false,false,{200,200},100).wait, "strict radius interval");
+    require(run.before_attack(10001,false,false,{200,200},100).wait, "defer return");
+    require(!run.resume(10201,7,10,true).centre && !run.return_at, "map changed");
+    run.before_attack(21000,false,false,{200,200},100);
+    require(!run.resume(21200,7,9,false).centre, "player input");
+    run.before_attack(32000,false,false,{200,200},100);
+    require(run.resume(32200,7,9,true).centre == Point{1,2}, "return to centre");
+}
