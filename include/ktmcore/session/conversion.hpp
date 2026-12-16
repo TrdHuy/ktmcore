@@ -18,6 +18,7 @@ public:
     [[nodiscard]] Leave leave(std::int64_t role, protocol::Trade& trade, std::int64_t team);
     [[nodiscard]] std::optional<std::string> cancel();
     void reset() { waiting_ = false; }
+    [[nodiscard]] bool waiting() const { return waiting_; }
 private:
     bool waiting_ = false;
     std::optional<std::string> cancellation_;
