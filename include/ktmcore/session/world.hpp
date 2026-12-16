@@ -1,5 +1,8 @@
 #pragma once
 #include <ktmcore/session/transition.hpp>
+#include <ktmcore/protocol/social.hpp>
+#include <ktmcore/protocol/team.hpp>
+#include <ktmcore/protocol/mail.hpp>
 #include <ktmcore/state/abilities.hpp>
 #include <ktmcore/state/goods.hpp>
 #include <ktmcore/state/scene.hpp>
@@ -13,6 +16,10 @@ void install_world_layouts(serialization::Schema&);
 struct WorldEvent {
     bool handled=true,level_changed=false,close_revival=false;
     state::Changes changes;
+    protocol::ContactMessage contact;
+    std::optional<protocol::DuelNotice> duel;
+    std::optional<std::int64_t> mail_error;
+    bool invited=false;
     state::GoodsEvent goods;
     state::Refresh refresh=state::Refresh::none;
     std::optional<std::pair<std::int64_t,std::int64_t>> peer_health;
@@ -39,6 +46,10 @@ public:
     state::Hotkeys hotkeys;
     state::Goods goods;
     protocol::Trade trade;
+    protocol::Team team;
+    protocol::Contacts contacts;
+    protocol::Mailbox mail;
+    protocol::Duel duel;
     MapTransition transition;
     std::set<std::int64_t> titles,items;
     void entering();
@@ -48,6 +59,7 @@ public:
     [[nodiscard]] WorldEvent receive(const serialization::Frame&,const serialization::Schema&,bool active,
                                      std::int64_t now_ms=0);
 private:
+    void social(const serialization::Frame&,const serialization::Schema&,bool active,WorldEvent&);
     void remote(const serialization::Frame&,const serialization::Schema&,std::int64_t now_ms,WorldEvent&);
 };
 } // namespace ktmcore::session

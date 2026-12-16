@@ -6,6 +6,9 @@ namespace ktmcore::session {
 using namespace serialization;
 using namespace state;
 void install_world_layouts(Schema& schema) {
+    schema.try_emplace("friends",Layout{{"*friend_data"},{{1,{List{}}}}});
+    schema.try_emplace("mail",Layout{{"*mail_data"},{{1,{List{}}}}});
+    schema.try_emplace("team_change",Layout{{"*team_member_attributes"},{{1,{List{}}}}});
     schema.try_emplace("items",Layout{{"*goods_data"},{{1,{List{}}}}});
     schema.try_emplace("marks",Layout{{"*g2_c_show_debug_object"},{{1,{List{}}}}});
     schema.try_emplace("skills",Layout{{"int","*skill_data"},{}});
@@ -28,6 +31,8 @@ void World::bind(Object fields) {
     }
     goods.bind(role.number(1),std::move(bag));
     goods.silver=role.number(42);
+    team.bind(protocol::detail::number(role.fields,34)?role.number(34):-1,
+              protocol::detail::number(role.fields,35)?role.number(35):-1);
 }
 WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,std::int64_t now_ms) {
     auto& role=character.role;
@@ -40,6 +45,13 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     };
     WorldEvent out;
     switch(cmd) {
+    case 142: case 143: case 144: case 145: case 146:
+    case 365: case 366: case 367: case 368:
+    case 50034: case 50036: case 50037: case 50053: case 50054: case 50139:
+    case 50016: case 50017: case 50018: case 50019: case 50020: case 50021:
+    case 50022: case 50023: case 50024: case 50025: case 50026: case 50027:
+        social(frame,schema,active,out);
+        break;
     case 107: case 110: case 127: case 211: case 413: case 45019:
     case 50046: case 50073: case 50074: case 50134:
         remote(frame,schema,now_ms,out);
@@ -141,7 +153,13 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     case 123:
         out.map_reply=transition.receive(body,id,character,population,trade,
             protocol::detail::number(role.fields,34)?role.number(34):-1,schema);
-        if (out.map_reply->transfer) { player_stage={}; bot_stage={}; }
+        if (out.map_reply->transfer) {
+            player_stage={};
+            bot_stage={};
+            duel={};
+            if (team.id()==-1) team.clear();
+            else team.dismiss();
+        }
         out.close_revival=out.map_reply->close_revival;
         break;
     default:

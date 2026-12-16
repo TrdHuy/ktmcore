@@ -47,6 +47,10 @@ struct TeamSnapshot {
 class Team {
 public:
     void clear();
+    void bind(std::int64_t team,std::int64_t leader) { id_=team; leader_=leader; changed_=true; }
+    void local(const Person& person) { members_[person.id]=person; }
+    [[nodiscard]] std::int64_t id() const { return id_; }
+    [[nodiscard]] std::uint64_t serial() const { return serial_; }
     void dismiss();
     std::optional<PeerChange> text(TeamText action, std::string_view payload, std::int64_t me);
     void load(std::int64_t id, std::int64_t leader, const std::vector<Person>& members,
