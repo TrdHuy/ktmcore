@@ -1,0 +1,54 @@
+#include <ktmcore/session/lifecycle.hpp>
+#include "test_support.hpp"
+#include <iostream>
+using namespace ktmcore::session;
+using namespace ktmcore::serialization;
+int main(int argc,char**) {
+    for (int flags=0;flags<16;++flags) {
+        Lifecycle l;
+        auto revision=l.start(false);
+        l.directory=flags&1;
+        l.waiting=flags&2;
+        l.rejected=flags&4;
+        l.village_error=flags&8;
+        l.authenticated(revision,false,true,false,false);
+        if (argc>1) std::cout<<l.phase<<"\n";
+    }
+    for (auto phase:{"guest","servers","roster","creation","role_error","authenticating","playing","disconnected"})
+    for (int flags=0;flags<8;++flags) {
+        Lifecycle l;
+        l.phase=phase;
+        l.directory=flags&1;
+        l.list_sent=flags&2;
+        l.back(flags&4);
+        if (argc>1) std::cout<<l.phase<<" "<<l.revision()<<"\n";
+    }
+    Lifecycle l;
+    auto old=l.start(false);
+    l.list_sent=true;
+    l.back(false);
+    l.authenticated(old,true,false,true,false);
+    require(l.phase=="guest","stale completion");
+    auto rev=l.start(false);
+    l.directory=true;
+    l.authenticated(rev,true,false,true,false);
+    require(l.phase=="servers","directory");
+    rev=l.start(true);
+    l.authenticated(rev,true,false,true,false);
+    require(l.phase=="roster","server");
+    require(l.select(0,Roster::parse("1:1$0$1$a$2$0$"))==1,"select");
+    require(!l.entered({{1,{int64_t{1}}}},1,"1"),"invalid packet");
+    l.phase="entering";
+    Object row{{1,{int64_t{1}}},{2,{std::string("test")}},{12,{int64_t{7}}},{13,{int64_t{3}}},{14,{int64_t{5}}}};
+    require(l.entered(row,1,"1:123") && l.pending_map()==7,"region");
+    l.finish_region(true,true,false,false);
+    require(l.phase=="playing" && l.take_switch(true),"switch");
+    require(l.resume(true) && l.phase=="entering","pending route");
+    l.resumed(true,false);
+    l.finish_region(false,false,true,false);
+    require(l.phase=="resource_error","missing assets");
+    auto ready=begin_play("1",1,false,false);
+    require(ready.active && ready.announce && ready.accepted,"ready");
+    require(begin_play("1",1,true,false).accepted && !begin_play("1",1,true,true).accepted,"transfer");
+    require(resume_reply("",false,false)==Resume::retry && resume_reply("1:2",false,false)==Resume::enter,"resume");
+}
