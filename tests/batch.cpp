@@ -11,13 +11,17 @@ int main(int argc,char**) {
         r.context.active=active;
         r.pulse.timing.enter(0);
         (void)r.pulse.timing.sample(1,2000,2000);
-        int sent=0;
+        int sent=0, fallback=0;
         std::vector<Frame> frames{text(138,"1:7:0"),text(675,"1:1:2"),text(expected<0?104:expected,valid?"1":"3"),
-                                  text(141,"1:3:9:5"),text(50002,"hello"),text(613,"1")};
+                                  text(141,"1:3:9:5"),text(50002,"hello"),text(65534,""),text(613,"1")};
         auto result=r.batch(frames,expected,1,{2200,2400,2600},{},[&](const auto& frame,const auto* event){
-            if (!event && frame.command!=104) ++sent;
+            if (frame.command==50002 && event && event->profile.tip=="hello") ++sent;
+            if (!event && frame.command!=104) {
+                require(frame.command==65534,"only unknown packets need fallback");
+                ++fallback;
+            }
         });
-        require(sent==int(active || (expected==106 && valid)),"one host fallback");
+        require(sent==fallback && sent==int(active || (expected==106 && valid)),"one host fallback");
         if (argc>1) std::cout<<r.world.character.role.number(7)<<" "<<r.world.character.role.number(5)
             <<" "<<r.release.take_warning()<<" "<<r.pulse.timing.samples()<<" "
             <<bool(result.reply)<<" "<<bool(sent)<<"\n";
