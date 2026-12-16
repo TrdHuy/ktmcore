@@ -4,8 +4,7 @@ namespace {
 // Only forms whose driver calls Proto.unwrap opt into zlib. Text, raw protobuf
 // (including submission windows and bag reload) and request replies stay intact.
 bool compressed(const serialization::Frame& f) {
-    auto& b=f.body;
-    if (b.size()<=2 || b[0]!=0x78 || (b[0]*256+b[1])%31!=0) return false;
+    if (!Receiver::zlib_header(f.body)) return false;
     switch (f.command) {
     case 26: case 107: case 110: case 111: case 119: case 120: case 122: case 123: case 125:
     case 129: case 130: case 137: case 142: case 143: case 146: case 147: case 154: case 156:
@@ -40,7 +39,7 @@ BatchResult Receiver::batch(std::span<const serialization::Frame> frames,int exp
         bool switching=decision.target==Target::switch_server;
         if (inflate && (switching || decision.target==Target::gameplay || decision.target==Target::inventory)
             && compressed(raw)) {
-            constexpr std::size_t limit=4194304;
+            constexpr std::size_t limit=inflate_limit;
             auto body=inflate(raw.body,limit);
             if (!body || body->size()>limit || (switching && body->empty())) {
                 if (!body || body->size()>limit) ++out.inflate_errors;

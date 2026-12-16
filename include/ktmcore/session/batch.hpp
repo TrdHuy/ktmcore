@@ -27,6 +27,10 @@ struct Receiver {
     // passes the output limit to the host zlib adapter before allocation.
     using Inflate=std::function<std::optional<serialization::Bytes>(std::span<const std::uint8_t>,std::size_t)>;
     Inflate inflate;
+    static constexpr std::size_t inflate_limit=4194304;
+    static bool zlib_header(std::span<const std::uint8_t> b) {
+        return b.size()>2 && b[0]==0x78 && (b[0]*256+b[1])%31==0;
+    }
     // One call per accepted read. Never substitute an empty body after failed
     // decompression, since a genuine empty switch packet returns home.
     [[nodiscard]] BatchResult batch(std::span<const serialization::Frame>,int expected,std::int64_t role,
