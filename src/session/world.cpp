@@ -8,6 +8,8 @@ using namespace serialization;
 using namespace state;
 void install_world_layouts(Schema& schema) {
     schema.try_emplace("standings",Layout{{"*team_battle_info"},{{1,{List{}}}}});
+    schema.try_emplace("search",Layout{{"*role_data_mini"},{{1,{List{}}}}});
+    schema.try_emplace("profile",Layout{{"role_attributes","bool"},{{1,{}},{2,{false}}}});
     schema.try_emplace("families",Layout{{"*family_info"},{{1,{List{}}}}});
     schema.try_emplace("friends",Layout{{"*friend_data"},{{1,{List{}}}}});
     schema.try_emplace("mail",Layout{{"*mail_data"},{{1,{List{}}}}});
@@ -51,6 +53,10 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     case 26: case 616: case 50061: case 50062: case 50063: case 50064: case 50071:
     case 50072: case 50081: case 50095: case 50124: case 50135: case 50154:
         activity(frame,schema,out.activity);
+        break;
+    case 111: case 151: case 152: case 159: case 516: case 50001: case 50002: case 50010:
+    case 50060: case 50065: case 50066: case 50076: case 50099: case 50140:
+        profile(frame,schema,out.profile);
         break;
     case 163:
         if (auto update=protocol::forge_notice(text(),id))

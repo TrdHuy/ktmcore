@@ -17,6 +17,12 @@
 namespace ktmcore::session {
 // Install the anonymous repeated-row wrappers alongside the host catalog.
 void install_world_layouts(serialization::Schema&);
+struct ProfileUpdate {
+    std::optional<serialization::Object> row;
+    std::optional<std::string> tip;
+    std::optional<bool> allocated;
+    bool unavailable=false,pin=false;
+};
 enum class BoardNotice { none, missing_draw, short_draw, no_ranking, no_war_report };
 struct ActivityUpdate {
     protocol::Event event;
@@ -31,6 +37,7 @@ struct WorldEvent {
     state::Changes changes;
     RewardUpdate reward;
     ActivityUpdate activity;
+    ProfileUpdate profile;
     std::optional<protocol::ForgeResult> forge;
     bool production=false;
     protocol::TradeEvent trade;
@@ -90,6 +97,7 @@ public:
                                      std::int64_t now_ms=0);
 private:
     void activity(const serialization::Frame&,const serialization::Schema&,ActivityUpdate&);
+    void profile(const serialization::Frame&,const serialization::Schema&,ProfileUpdate&);
     void groups(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void market(const serialization::Frame&,const serialization::Schema&,WorldEvent&);
     void social(const serialization::Frame&,const serialization::Schema&,bool active,WorldEvent&);
