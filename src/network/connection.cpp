@@ -69,7 +69,9 @@ bool Connection::complete(std::optional<std::size_t> written) {
 }
 
 void Connection::received(std::size_t size) {
-    if (state_ != State::open || size == 0) return;
+    // Web hosts can deliver buffered bytes before publishing OPEN.
+    // Native reads remain gated by Channel::receive.
+    if ((state_ != State::open && state_ != State::opening) || size == 0) return;
     started_.reset();
     received_ += size;
 }

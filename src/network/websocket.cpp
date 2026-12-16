@@ -44,7 +44,11 @@ bool WebSocketStream::poll(std::uint64_t now, Peer peer) {
     if (state() == State::closed || state() == State::fresh) return false;
     if (peer == Peer::closed && !draining())
         terminal_ = state() == State::opening ? CloseReason::connect : CloseReason::eof;
-    if (!batch_.empty()) return true;
+    // A terminal read must preserve the observed handshake state. Otherwise
+    // a failed connection with queued data can appear to have opened.
+    const Peer observed = state() == State::open || peer == Peer::connected
+        ? Peer::connected : Peer::connecting;
+    if (!batch_.empty()) return link_.poll(now, observed, true);
     unsigned slices = 0;
     while (slices < budget && !packets_.empty()) {
         const auto& packet = packets_.front();
@@ -65,11 +69,11 @@ bool WebSocketStream::poll(std::uint64_t now, Peer peer) {
         close();
         return false;
     }
-    if (!link_.poll(now, draining() ? Peer::connected : peer, !batch_.empty())) {
+    link_.received(batch_.size());
+    if (!link_.poll(now, observed, !batch_.empty())) {
         close();
         return false;
     }
-    link_.received(batch_.size());
     return true;
 }
 
