@@ -50,4 +50,43 @@ void reset_cooldowns(std::span<Cooldown> skills, std::string_view excluded) {
     }
     for (auto& skill : skills) if (!keep.contains(skill.id)) skill.start = 0;
 }
+
+std::optional<DuelNotice> Duel::receive(DuelOp op, std::string_view payload, std::int64_t local, bool playing) {
+    if (!playing && op != DuelOp::attack) return {};
+    const auto fields = split_fields(payload);
+    if (fields.size() < 2) return {};
+    const auto id = parse_integer(fields.front());
+    if (!id) return {};
+    switch (op) {
+    case DuelOp::attack:
+        if (fields.size() == 2 && *id == local && local >= 0) {
+            const auto attacker = parse_integer(fields[1]);
+            if (attacker && *attacker > 0 && *attacker <= INT32_MAX) attackers_.push_back(*attacker);
+        }
+        break;
+    case DuelOp::mark: hostile_.insert(*id); break;
+    case DuelOp::unmark: hostile_.erase(*id); break;
+    case DuelOp::invite: return DuelNotice{*id,std::string(fields[1])};
+    case DuelOp::start:
+        opponent_ = *id;
+        result_.reset();
+        return DuelNotice{*id,std::string(fields[1])};
+    case DuelOp::finish: {
+        if (fields.size() < 3) return {};
+        const auto other = parse_integer(fields[1]);
+        if (!other) return {};
+        opponent_ = -1;
+        result_.reset();
+        if (*id != -1) result_ = DuelResult{*id,*other};
+        return DuelNotice{*id,std::string(fields[2])};
+    }
+    }
+    return {};
+}
+
+std::optional<std::string> Duel::request(std::int64_t id, std::optional<bool> accepted, bool nearby) {
+    if (accepted) return std::to_string(id) + (*accepted ? ":1" : ":0");
+    if (!nearby) return {};
+    return std::to_string(id);
+}
 } // namespace ktmcore::protocol

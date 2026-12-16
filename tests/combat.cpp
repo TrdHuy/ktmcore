@@ -39,9 +39,31 @@ void buffs_and_skills() {
     require(skills[0].start == 0 && skills[1].start == 50 && skills[2].start == 32,
             "exclusion list");
 }
+
+void duel_sequences() {
+    Duel duel;
+    require(!duel.receive(DuelOp::start, "2:name", 1, false), "idle");
+    duel.receive(DuelOp::attack, "1:3", 1, false);
+    duel.receive(DuelOp::attack, "1:0", 1, true);
+    duel.receive(DuelOp::attack, "2:5", 1, true);
+    duel.receive(DuelOp::attack, "1:2147483648", 1, true);
+    require(duel.take_attackers() == std::vector<std::int64_t>{3} && duel.take_attackers().empty(), "attacker queue");
+    require(duel.receive(DuelOp::invite, "+2:abc", 1, true)->name == "abc", "invite");
+    duel.receive(DuelOp::mark, "2:x", 1, true);
+    require(duel.hostile().contains(2), "hostile");
+    duel.receive(DuelOp::unmark, "2:x", 1, true);
+    require(duel.hostile().empty(), "clear");
+    duel.receive(DuelOp::start, "2:x", 1, true);
+    duel.receive(DuelOp::finish, "1:bad:name", 1, true);
+    require(duel.opponent() == 2, "invalid finish ignored");
+    duel.receive(DuelOp::finish, "1:2:name", 1, true);
+    require(duel.opponent() == -1 && duel.take_result()->winner == 1 && !duel.take_result(), "result once");
+    require(!duel.request(2,{},false) && duel.request(2,false,false) == "2:0" && duel.request(2,{},true) == "2", "request");
+}
 } // namespace
 
 int main() {
     hit_resolution();
     buffs_and_skills();
+    duel_sequences();
 }
