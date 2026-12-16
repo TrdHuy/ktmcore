@@ -46,6 +46,10 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     };
     WorldEvent out;
     switch(cmd) {
+    case 541: case 542: case 543: case 544: case 553: case 554:
+    case 634: case 635: case 637: case 638: case 850: case 851:
+        out.reward=rewards.receive(cmd,body,schema,int(role.number(5)),now_ms);
+        break;
     case 50082: case 50084: case 50085: case 50087: case 50089: case 50090: case 50092:
     case 50100: case 50101: case 50102: case 50103: case 50104: case 50105: case 50106:
     case 50107: case 50108: case 50109: case 50110: case 50111: case 50113: case 50114:

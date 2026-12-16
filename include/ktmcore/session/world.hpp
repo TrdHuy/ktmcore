@@ -1,5 +1,6 @@
 #pragma once
 #include <ktmcore/session/transition.hpp>
+#include <ktmcore/session/rewards.hpp>
 #include <ktmcore/protocol/social.hpp>
 #include <ktmcore/protocol/family.hpp>
 #include <ktmcore/protocol/guild.hpp>
@@ -19,6 +20,7 @@ void install_world_layouts(serialization::Schema&);
 struct WorldEvent {
     bool handled=true,level_changed=false,close_revival=false;
     state::Changes changes;
+    RewardUpdate reward;
     protocol::TradeEvent trade;
     protocol::StallReply stall;
     bool top_up=false;
@@ -57,6 +59,7 @@ public:
     protocol::Trade trade;
     protocol::Stalls stalls;
     protocol::Shop shop;
+    Rewards rewards;
     protocol::Family family;
     protocol::Guild guild;
     protocol::Team team;
