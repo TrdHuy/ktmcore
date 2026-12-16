@@ -234,4 +234,64 @@ std::optional<Object> decode_message(const Schema& schema, Kind name,
 std::optional<Bytes> encode_message(const Schema& schema, Kind name, const Object& values) {
     return Codec{schema, 0}.encode(name, values);
 }
+
+std::optional<EncodedMember> encode_member(std::uint32_t number, Kind kind, const Value& value,
+                                            bool omit, const Value& fallback) {
+    if (kind != "text" && omit && value == fallback) return EncodedMember{};
+    Bytes bytes;
+    if (!write_scalar(bytes, number, kind, value, true)) return std::nullopt;
+    auto input = std::span<const std::uint8_t>(bytes);
+    if (!read_varint(input)) return std::nullopt;
+    // The reference estimator budgets no more than two bytes for the field key.
+    const auto payload = input.size();
+    return EncodedMember{std::move(bytes), payload + (number <= 15 ? 1u : 2u), payload};
+}
+
+std::optional<std::vector<std::int32_t>> decode_direct(std::span<const std::uint8_t> data,
+                                                       std::uint16_t width) {
+    if (width == 0) return std::nullopt;
+    std::vector<std::int32_t> result(width);
+    while (!data.empty()) {
+        auto key = read_varint(data);
+        if (!key || (*key & 7) || *key == 0 || (*key >> 3) > width) return std::nullopt;
+        auto number = read_varint(data);
+        if (!number || (*number > UINT32_MAX && *number < static_cast<std::uint64_t>(INT32_MIN)))
+            return std::nullopt;
+        result[(*key >> 3) - 1] = static_cast<std::int32_t>(*number);
+    }
+    return result;
+}
+
+Bytes encode_direct(std::span<const std::int32_t> values) {
+    Bytes output;
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        if (values[i] == 0) continue;
+        append_varint(output, (i + 1) << 3);
+        append_varint(output, static_cast<std::uint64_t>(values[i]));
+    }
+    return output;
+}
+
+bool has_deflate_header(std::span<const std::uint8_t> data) {
+    return data.size() > 2 && data[0] == 0x78 && ((data[0] << 8) + data[1]) % 31 == 0;
+}
+
+std::optional<Object> decode_fields(std::span<const std::uint8_t> data) {
+    Object fields;
+    std::map<std::uint32_t, std::size_t> positions;
+    while (!data.empty()) {
+        auto field = read_field(data);
+        if (!field) return std::nullopt;
+        Value value;
+        if (auto n = std::get_if<std::uint64_t>(&field->value)) {
+            value.data = static_cast<std::int64_t>(*n);
+        } else if (auto bytes = std::get_if<Bytes>(&field->value)) {
+            value.data = std::move(*bytes);
+        } else continue;
+        const auto [it, inserted] = positions.emplace(field->number, fields.size());
+        if (inserted) fields.emplace_back(field->number, std::move(value));
+        else fields[it->second].second = std::move(value);
+    }
+    return fields;
+}
 } // namespace ktmcore::serialization
