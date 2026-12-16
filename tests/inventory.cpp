@@ -1,3 +1,4 @@
+#include <ktmcore/protocol/forge.hpp>
 #include <ktmcore/protocol/inventory.hpp>
 #include "test_support.hpp"
 
@@ -26,4 +27,18 @@ int main() {
     require(appearance(1,1,6,{})->local, "local appearance");
     auto gear = appearance(1,2,-1,Art{3,7,2,1});
     require(gear && gear->index == 1 && gear->art->item == 7 && gear->weapon, "weapon");
+    const ForgeOrder order{2,3,4,5,6,{7,8}};
+    require(forge_fields(ForgeOp::compose,order).size() == 2 &&
+            forge_fields(ForgeOp::refine,order).size() == 4, "field shape");
+    require(!forge_result(ForgeOp::compose,"0") && forge_result(ForgeOp::enhance,"0")->clear, "failure");
+    require(forge_result(ForgeOp::refine,"")->close && forge_result(ForgeOp::split,"+1:")->remove_source, "success");
+    require(!forge_notice("1:1:2:3:4",2) && !forge_notice("1:2:3:4",2), "invalid notice");
+    auto change = forge_notice("0:1:2:3:4",1);
+    require(change && !change->positive && change->binding == 4, "failure still updates");
+    CraftFeedback job;
+    job.sent(7,4);
+    require(!job.finish("7:x:2").accepted && job.finish("7:1:2").progress->id == 4, "retained selection");
+    require(job.finish("7:1:2").progress->id == 7, "unsolicited result");
+    job.sent(7,4);
+    require(job.finish("-1").accepted && job.finish("7:1:2").progress->id == 7, "cancel");
 }
