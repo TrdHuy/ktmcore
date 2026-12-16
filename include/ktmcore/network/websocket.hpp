@@ -12,6 +12,7 @@ public:
     [[nodiscard]] bool configure(int game_port, std::string_view route);
     [[nodiscard]] bool open(int game_port, std::uint64_t now);
     [[nodiscard]] bool collect(std::span<const std::uint8_t> packet, bool invalid = false);
+    [[nodiscard]] bool readable() const { return !batch_.empty(); }
     [[nodiscard]] bool draining() const { return state() != State::closed && terminal_ != CloseReason::none; }
     [[nodiscard]] serialization::Bytes read();
     [[nodiscard]] std::uint64_t received_size() const { return link_.received_size(); }
