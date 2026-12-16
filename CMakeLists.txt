@@ -84,6 +84,11 @@ add_library(ktmcore STATIC
     src/session/rewards.cpp
     src/session/windows.cpp
     src/session/world_login.cpp
+    src/session/accounts.cpp
+    src/session/outgoing.cpp
+    src/session/play_actions.cpp
+    src/session/sdk.cpp
+    src/session/stream.cpp
     src/ktmcore.cpp
     src/network/channel.cpp
     src/serialization/legacy.cpp
@@ -217,6 +222,12 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(windows)
         ktmcore_test(workshop)
         ktmcore_test(world_login)
+        ktmcore_test(accounts)
+        ktmcore_test(gate)
+        ktmcore_test(outgoing)
+        ktmcore_test(play_actions)
+        ktmcore_test(sdk)
+        ktmcore_test(stream)
         ktmcore_test(api_version)
         ktmcore_test(channel)
         ktmcore_test(codes)
