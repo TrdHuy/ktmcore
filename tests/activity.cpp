@@ -35,10 +35,33 @@ void shell_events() {
     for (auto bad : {"", "0:1", "1:0:2:0:0:0", "2:1:0:0:0:0:0:1:a", "4:0:0:0:0:0"})
         require(shell_event(bad).empty(), "invalid shell event");
 }
+
+void rewards() {
+    const std::vector<Step> steps{{1,2}, {2,4}, {3,6}};
+    const std::vector<std::uint32_t> bits{1};
+    auto login = reward_state(steps, 2, bits, 1, false);
+    require(!login.available && login.state == 1, "badge and claim have different bit positions");
+    require(flagged(bits,0) && !flagged(bits,-1) && !flagged(bits,32), "bit bounds");
+    require(reward_bit(33,false,false) == 31 && reward_bit(16,true,true) == 33, "level flag width");
+    auto online = online_reward(steps, 4, 0, 100250, 130000);
+    require(online.seconds == 33 && online.available && online.current == 1 && online.next == -1,
+            "current reward computed before adding displayed time");
+    auto week = weekly_reward(steps,4,1);
+    require(week.available && week.index == 0, "weekly next step");
+    require(day_state("1200",5,5) == 0 && !day_state("1200",5,0), "missing current day");
+    require(update_day("1200",3,1) == "1210" && update_day("1200",5,1) == "1200", "update valid day");
+    require(quote_price(113,71,1,75) == 84 && quote_price(113,71,3,50) == 71, "currency price");
+    require(hint("0,1:2") && !hint("11:1"), "first state section");
+    auto pairs = items("1,2|bad|3,4,5| 6 , -7 |7,2147483648");
+    require(pairs.size() == 3 && pairs.back().second == -7, "item filtering");
+    const auto pair = received("3,x",0);
+    require(!pair.valid && pair.id == 3 && pair.amount == -1, "partial history");
+}
 } // namespace
 
 int main() {
     round_events();
     prayer_events();
     shell_events();
+    rewards();
 }

@@ -8,4 +8,28 @@ using Event = std::map<std::string, serialization::Value>;
 [[nodiscard]] Event round_event(std::string_view body);
 [[nodiscard]] Event prayer_event(std::string_view body);
 [[nodiscard]] Event shell_event(std::string_view body);
+
+struct Step { std::int32_t id, threshold; };
+struct RewardState { bool available; int state; };
+struct WeeklyReward { bool available; std::optional<std::size_t> index; };
+struct OnlineReward {
+    std::int64_t seconds;
+    bool available;
+    std::int32_t current, next;
+};
+struct Receipt { bool valid; std::int32_t id, amount; };
+
+bool flagged(std::span<const std::uint32_t> words, std::int64_t bit);
+std::int64_t reward_bit(std::int32_t index, bool by_level, bool badge);
+RewardState reward_state(std::span<const Step> steps, int progress,
+                         std::span<const std::uint32_t> flags, int id, bool by_level);
+OnlineReward online_reward(std::span<const Step> steps, int seconds, int claimed,
+                           std::int64_t received, std::int64_t now);
+WeeklyReward weekly_reward(std::span<const Step> steps, int days, int claimed);
+std::optional<int> day_state(std::string_view days, int current, int day);
+std::string update_day(std::string_view days, int day, int value);
+std::int32_t quote_price(std::int32_t listed, std::int32_t custom, int currency, int discount);
+bool hint(std::string_view text);
+Receipt received(std::string_view text, int index);
+std::vector<std::pair<std::int32_t,std::int32_t>> items(std::string_view text);
 } // namespace ktmcore::protocol
