@@ -237,6 +237,7 @@ std::optional<Bytes> encode_message(const Schema& schema, Kind name, const Objec
 
 std::optional<EncodedMember> encode_member(std::uint32_t number, Kind kind, const Value& value,
                                             bool omit, const Value& fallback) {
+    if (std::holds_alternative<std::monostate>(value.data)) return EncodedMember{};
     if (kind != "text" && omit && value == fallback) return EncodedMember{};
     Bytes bytes;
     if (!write_scalar(bytes, number, kind, value, true)) return std::nullopt;

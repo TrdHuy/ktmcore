@@ -41,6 +41,8 @@ void nested_collections() {
 }
 
 void direct_members() {
+    const auto missing = encode_member(1, "text", Value{}, false, Value{});
+    require(missing && missing->bytes.empty(), "null text must be omitted");
     const Value zero{std::int64_t{0}};
     const Value five{std::int64_t{5}};
     const auto omitted = encode_member(15, "int", five, true, five);

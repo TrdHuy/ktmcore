@@ -30,6 +30,10 @@ using Schema = std::map<std::string, Layout, std::less<>>;
 [[nodiscard]] std::optional<Bytes> encode_message(const Schema& schema, std::string_view name,
                                                   const Object& values);
 
+[[nodiscard]] constexpr std::uint32_t dictionary_header(std::uint32_t number) {
+    return (number << 3) | 2;
+}
+
 struct EncodedMember {
     Bytes bytes;
     std::size_t size;
