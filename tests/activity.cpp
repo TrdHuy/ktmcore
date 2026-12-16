@@ -57,6 +57,23 @@ void rewards() {
     const auto pair = received("3,x",0);
     require(!pair.valid && pair.id == 3 && pair.amount == -1, "partial history");
 }
+
+void monthly_and_special() {
+    Monthly card;
+    require(!card.buy() && !card.claim(1,1), "no card");
+    card.load(false,2,"00",{1,2});
+    require(card.buy() && !card.claim(1,1), "not owned");
+    card.load(true,31,"00",{1,2,31});
+    require(!card.buy() && card.claim(1,2) == "1:2" && !card.claim(1,1), "selection lock");
+    require(!card.reply("no") && card.selected() == 2, "malformed keeps selection");
+    require(card.reply("2:0") == 0 && card.status(2) == 2 && !card.claim(1,31), "claimed");
+    require(card.claim(1,1) && card.reply("1:5") == 5 && card.status(1) == 1, "retry");
+    require(event_request(EventKind::shells,1,42) == "1:42" &&
+            event_request(EventKind::shells,2,42) == "2:-1", "bet");
+    require(!event_request(EventKind::draw,1,4) && event_request(EventKind::draw,2,4) == "2", "draw");
+    require(draw_status(3,2) == DrawStatus::short_reply && draw_status(4,1) == DrawStatus::ignore &&
+            draw_status(0,1) == DrawStatus::accept, "reply arity");
+}
 } // namespace
 
 int main() {
@@ -64,4 +81,5 @@ int main() {
     prayer_events();
     shell_events();
     rewards();
+    monthly_and_special();
 }

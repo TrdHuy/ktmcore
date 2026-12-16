@@ -204,4 +204,68 @@ std::vector<std::pair<std::int32_t,std::int32_t>> items(std::string_view text) {
     }
     return result;
 }
+
+void Monthly::load(bool owned, int current, std::string days, std::vector<int> gifts) {
+    if (gifts.empty()) return;
+    owned_ = owned;
+    current_ = current;
+    days_ = std::move(days);
+    gifts_ = std::move(gifts);
+    selected_ = -1;
+}
+
+int Monthly::state(int day) const {
+    return day < 1 ? 2 : day_state(days_,current_,day).value_or(2);
+}
+
+int Monthly::status(int day) const {
+    const auto value = state(day);
+    if (value == 1) return 2;
+    return value == 0 && owned_ && day <= 30 ? 1 : 0;
+}
+
+std::optional<std::string> Monthly::claim(std::int64_t role, int day) {
+    if (!owned_ || day < 1 || day > 30 || state(day) != 0 || selected_ != -1) return {};
+    if (std::find(gifts_.begin(),gifts_.end(),day) == gifts_.end()) return {};
+    selected_ = day;
+    return std::to_string(role) + ":" + std::to_string(day);
+}
+
+std::optional<std::int64_t> Monthly::reply(std::string_view text) {
+    if (selected_ <= 0) return {};
+    const auto fields = split_fields(text);
+    if (fields.size() < 2) return {};
+    auto code = parse_integer(fields[1]);
+    if (!code) return {};
+    if (*code == 0) days_ = update_day(days_, selected_, 1);
+    selected_ = -1;
+    return code;
+}
+
+DrawStatus draw_status(std::int64_t kind, std::size_t count) {
+    constexpr std::size_t minimum[] = {1,2,1,3};
+    if (!count) return DrawStatus::missing;
+    if (kind < 0 || kind > 3) return DrawStatus::ignore;
+    return count >= minimum[kind] ? DrawStatus::accept : DrawStatus::short_reply;
+}
+
+std::optional<std::string> event_request(EventKind kind, std::int64_t action, std::int64_t argument) {
+    switch (kind) {
+    case EventKind::shells:
+        if (action >= 0 && action <= 3)
+            return std::to_string(action) + ":" + std::to_string(action == 1 ? argument : -1);
+        break;
+    case EventKind::rounds:
+        if (action >= -1 && action <= 4) return std::to_string(action);
+        break;
+    case EventKind::prayer:
+        if (action >= 0 && action <= 2) return std::to_string(action);
+        break;
+    case EventKind::draw:
+        if (action == 1 && argument >= 1 && argument <= 3) return "1:" + std::to_string(argument);
+        if (action == 2) return "2";
+        break;
+    }
+    return {};
+}
 } // namespace ktmcore::protocol

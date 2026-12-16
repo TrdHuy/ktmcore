@@ -32,4 +32,27 @@ std::int32_t quote_price(std::int32_t listed, std::int32_t custom, int currency,
 bool hint(std::string_view text);
 Receipt received(std::string_view text, int index);
 std::vector<std::pair<std::int32_t,std::int32_t>> items(std::string_view text);
+
+class Monthly {
+public:
+    void load(bool owned, int current, std::string days, std::vector<int> gifts);
+    [[nodiscard]] bool buy() const { return !gifts_.empty() && !owned_; }
+    [[nodiscard]] int selected() const { return selected_; }
+    [[nodiscard]] const std::string& days() const { return days_; }
+    [[nodiscard]] int state(int day) const;
+    [[nodiscard]] int status(int day) const;
+    [[nodiscard]] std::optional<std::string> claim(std::int64_t role, int day);
+    [[nodiscard]] std::optional<std::int64_t> reply(std::string_view text);
+private:
+    bool owned_ = false;
+    int current_ = 0, selected_ = -1;
+    std::string days_;
+    std::vector<int> gifts_;
+};
+
+enum class EventKind { shells, rounds, prayer, draw };
+enum class DrawStatus { accept, ignore, short_reply, missing };
+[[nodiscard]] DrawStatus draw_status(std::int64_t kind, std::size_t count);
+[[nodiscard]] std::optional<std::string> event_request(EventKind kind, std::int64_t action,
+                                                      std::int64_t argument);
 } // namespace ktmcore::protocol
