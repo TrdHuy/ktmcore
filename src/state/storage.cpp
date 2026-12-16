@@ -15,6 +15,13 @@ auto locate(Storage::Rows& rows, std::int64_t db) {
 }
 } // namespace
 
+bool Storage::update_bag(std::int64_t db,Object properties) {
+    auto row=locate(sites_[0],db);
+    if (row==sites_[0].end()) return false;
+    for (auto& [tag,value]:properties) if (tag!=1) write(*row,tag,std::move(value));
+    return true;
+}
+
 bool Storage::move_to_warehouse(std::int64_t db) {
     auto& bag=sites_[0];
     auto it=locate(bag,db);

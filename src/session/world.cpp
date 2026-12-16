@@ -1,3 +1,4 @@
+#include <ktmcore/protocol/inventory.hpp>
 #include <ktmcore/session/world.hpp>
 #include "../protocol/fields.hpp"
 #include <algorithm>
@@ -46,6 +47,34 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     };
     WorldEvent out;
     switch(cmd) {
+    case 163:
+        if (auto update=protocol::forge_notice(text(),id))
+            out.goods.reload=goods.storage.update_bag(update->db,{{4,{update->forge}},{10,{update->binding}}})
+                             && update->positive;
+        break;
+    case 428:
+        if (auto row=decode("goods_data"))
+            if (auto db=protocol::detail::number(*row,1))
+                out.goods.reload=goods.storage.update_bag(*db,protocol::property_delta(*row));
+        break;
+    case 50047: case 50048: case 50049: case 50075: case 50137: case 50138: {
+        using Op=protocol::ForgeOp;
+        auto op=cmd==50047?Op::enhance:cmd==50048?Op::compose:cmd==50049?Op::split:
+                cmd==50075?Op::signet:cmd==50137?Op::refine:Op::clear;
+        out.forge=protocol::forge_result(op,text());
+        break;
+    }
+    case 50058:
+        out.production=true;
+        break;
+    case 50059: {
+        auto result=craft.finish(text());
+        out.production=result.accepted;
+        if (auto job=result.progress)
+            out.changes=character.text(50057,std::to_string(job->id)+":"+std::to_string(job->level)+":"+
+                                      std::to_string(job->experience),titles);
+        break;
+    }
     case 541: case 542: case 543: case 544: case 553: case 554:
     case 634: case 635: case 637: case 638: case 850: case 851:
         out.reward=rewards.receive(cmd,body,schema,int(role.number(5)),now_ms);

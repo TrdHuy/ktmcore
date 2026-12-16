@@ -2,6 +2,7 @@
 #include <ktmcore/session/transition.hpp>
 #include <ktmcore/session/rewards.hpp>
 #include <ktmcore/protocol/social.hpp>
+#include <ktmcore/protocol/forge.hpp>
 #include <ktmcore/protocol/family.hpp>
 #include <ktmcore/protocol/guild.hpp>
 #include <ktmcore/protocol/commerce.hpp>
@@ -21,6 +22,8 @@ struct WorldEvent {
     bool handled=true,level_changed=false,close_revival=false;
     state::Changes changes;
     RewardUpdate reward;
+    std::optional<protocol::ForgeResult> forge;
+    bool production=false;
     protocol::TradeEvent trade;
     protocol::StallReply stall;
     bool top_up=false;
@@ -60,6 +63,7 @@ public:
     protocol::Stalls stalls;
     protocol::Shop shop;
     Rewards rewards;
+    protocol::CraftFeedback craft;
     protocol::Family family;
     protocol::Guild guild;
     protocol::Team team;
