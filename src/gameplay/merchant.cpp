@@ -10,7 +10,7 @@ bool SaleOrder::matches(const BagItem& candidate) const {
         snapshot.indexed == candidate.indexed && snapshot.strong == candidate.strong &&
         snapshot.series == candidate.series && snapshot.params == candidate.params &&
         snapshot.started == candidate.started && snapshot.expires == candidate.expires &&
-        snapshot.bag_name == candidate.bag_name;
+        snapshot.bag_name == candidate.bag_name && snapshot.has_params == candidate.has_params;
 }
 void Merchant::track(std::int64_t now, int mode) {
     if (mode == fight) return;

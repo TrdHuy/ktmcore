@@ -11,6 +11,7 @@ struct BagItem {
     std::int64_t strong = -1, series{};
     ItemParams params{};
     std::string started{}, expires{}, bag_name{};
+    bool has_params{};
 };
 struct BagRecord { std::string name, icon; bool equipment{}; };
 using BagCatalog = std::unordered_map<ItemId,BagRecord>;

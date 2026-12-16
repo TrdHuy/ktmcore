@@ -27,6 +27,7 @@ BagItem piece(const Object& row) {
     bag.bag_name = text(row,8);
     bag.strong = number(row,12);
     bag.series = number(row,13);
+    bag.has_params = field<Object>(row,14) != nullptr;
     if (auto params = field<Object>(row,14))
         for (auto& [key,value] : *params)
             if (auto data = std::get_if<std::string>(&value.data)) bag.params[key] = *data;
