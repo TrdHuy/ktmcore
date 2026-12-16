@@ -16,6 +16,7 @@ add_library(ktmcore STATIC
     src/protocol/team.cpp
     src/protocol/combat.cpp
     src/protocol/inventory.cpp
+    src/protocol/storage.cpp
     src/protocol/forge.cpp
     src/serialization/framing.cpp
     src/serialization/protobuf.cpp

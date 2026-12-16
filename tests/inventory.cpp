@@ -1,3 +1,4 @@
+#include <ktmcore/protocol/storage.hpp>
 #include <ktmcore/protocol/forge.hpp>
 #include <ktmcore/protocol/inventory.hpp>
 #include "test_support.hpp"
@@ -52,4 +53,26 @@ int main() {
     require(!accepts_window(windows,"a",1) && accepts_window(windows,"a",2) &&
             !accepts_window(windows,"b",0,true) && accepts_window(windows,"b",0) &&
             !accepts_window(windows,"c",10), "open and close policies");
+    require(storage_money(2,100,99,0).error == -1 && storage_money(2,-30,0,40).body == "2:-30",
+            "available balances");
+    const Item stored{5,10,-1,0,1,7,0,9};
+    const StorageKey key{2,1,5,9,10,7};
+    require(storage_item(stored,2,2,1,5,false,key) && !storage_item(stored,2,1,1,5,false,key),
+            "check key and active role");
+    require(transfer(2,stored) == "2:3:5:10:-1:0:7:-1:", "move to bag");
+    auto delta = storage_delta(stored,{0,3,5,-1,0,9,3,1});
+    require(delta && delta->item.count == 9 && delta->increase == 2 && delta->item.index == 3, "increase");
+    auto equip = storage_delta(stored,{0,1,5,7,0,1,4,0});
+    require(equip && equip->item.binding == 1 && equip->slot == 7, "bind");
+    auto remove = storage_delta(stored,{0,2,5,0,0,0,0,0});
+    require(remove && remove->item.count == 0 && remove->slot == -1, "previous slot");
+    require(!storage_delta(stored,{-1,3,5,-1,0,1,1,1}), "negative result");
+    Object notice;
+    for (int i=1; i<=15; ++i) notice.emplace_back(i,Value{std::int64_t{i}});
+    notice[8].second = Value{std::string{"12$34"}};
+    auto added = storage_add(notice,1,7,false);
+    require(added && added->amount == 5 && std::get<std::string>(added->row[5].second.data) == "12:34",
+            "notification mapping");
+    require(!storage_add(notice,1,7,true) && !storage_add(notice,1,0,false), "duplicate or wrong site");
+    require(storage_value("2:3") == 3 && !storage_value("x:3"), "storage result");
 }
