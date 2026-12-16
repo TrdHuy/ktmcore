@@ -13,6 +13,7 @@ add_library(ktmcore STATIC
     src/protocol/dialog.cpp
     src/protocol/mail.cpp
     src/protocol/social.cpp
+    src/protocol/team.cpp
     src/protocol/combat.cpp
     src/protocol/inventory.cpp
     src/protocol/forge.cpp
