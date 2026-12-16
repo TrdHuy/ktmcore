@@ -70,4 +70,33 @@ std::optional<Appearance> appearance(int64_t local, int64_t id, int64_t slot, st
     if (it == slots.end()) return {};
     return Appearance{false,slot,art,static_cast<int>(it - slots.begin()),slot == 3};
 }
+
+serialization::Object property_delta(const serialization::Object& update) {
+    serialization::Object result;
+    for (const auto& entry : update) {
+        switch (entry.first) {
+        case 2: case 10: case 8: case 13: case 12: case 14:
+            result.push_back(entry);
+            break;
+        default: break;
+        }
+    }
+    return result;
+}
+
+serialization::Object submission(bool gear, serialization::Value item,
+                                 serialization::Value rows, serialization::Value tag) {
+    serialization::Object fields;
+    if (gear) fields.emplace_back(1,std::move(item));
+    fields.emplace_back(gear ? 2 : 1,std::move(rows));
+    fields.emplace_back(gear ? 3 : 2,std::move(tag));
+    return fields;
+}
+
+bool accepts_window(std::span<const WindowRule> rules, std::string_view name, std::size_t count, bool close) {
+    for (const auto& rule : rules) {
+        if (rule.name == name) return close ? rule.closable : count >= rule.minimum_args;
+    }
+    return false;
+}
 } // namespace ktmcore::protocol

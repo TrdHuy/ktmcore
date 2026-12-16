@@ -41,4 +41,15 @@ int main() {
     require(job.finish("7:1:2").progress->id == 7, "unsolicited result");
     job.sent(7,4);
     require(job.finish("-1").accepted && job.finish("7:1:2").progress->id == 7, "cancel");
+    using namespace ktmcore::serialization;
+    const Value sample{std::int64_t{5}};
+    auto patch = property_delta({{2,sample},{9,sample},{10,sample},{11,sample}});
+    require(patch.size() == 2 && patch[1].first == 10, "quantity and index stay");
+    const Value tag{std::string("sample")};
+    require(submission(true,sample,Value{List{}},tag).at(2).second == tag &&
+            submission(false,sample,Value{List{}},tag).at(1).second == tag, "different field positions");
+    const std::vector<WindowRule> windows{{"a",true,2},{"b",false,0}};
+    require(!accepts_window(windows,"a",1) && accepts_window(windows,"a",2) &&
+            !accepts_window(windows,"b",0,true) && accepts_window(windows,"b",0) &&
+            !accepts_window(windows,"c",10), "open and close policies");
 }

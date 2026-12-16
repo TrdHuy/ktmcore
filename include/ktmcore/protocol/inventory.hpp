@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ktmcore/serialization/message.hpp>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -38,4 +39,16 @@ struct Appearance {
 };
 [[nodiscard]] std::optional<Appearance> appearance(std::int64_t local, std::int64_t id,
                                                    std::int64_t slot, std::optional<Art> art);
+
+[[nodiscard]] serialization::Object property_delta(const serialization::Object& update);
+[[nodiscard]] serialization::Object submission(bool gear, serialization::Value item,
+                                              serialization::Value rows, serialization::Value tag);
+
+struct WindowRule {
+    std::string name;
+    bool closable;
+    std::size_t minimum_args;
+};
+[[nodiscard]] bool accepts_window(std::span<const WindowRule> rules, std::string_view name,
+                                  std::size_t count, bool close = false);
 } // namespace ktmcore::protocol
