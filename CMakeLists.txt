@@ -6,6 +6,7 @@ add_library(ktmcore STATIC
     src/serialization/framing.cpp
     src/serialization/protobuf.cpp
     src/serialization/message.cpp
+    src/serialization/envelope.cpp
 )
 add_library(ktmcore::ktmcore ALIAS ktmcore)
 
@@ -28,5 +29,6 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         ktmcore_test(framing)
         ktmcore_test(protobuf)
         ktmcore_test(message)
+        ktmcore_test(envelope)
     endif()
 endif()
