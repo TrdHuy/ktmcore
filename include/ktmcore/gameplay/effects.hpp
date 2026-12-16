@@ -57,6 +57,7 @@ public:
     void cast(ActorId owner, int effect, std::string_view male, std::string_view female,
               int sex, double rate, bool hidden);
     void decorate(ActorId owner, int effect, double rate, bool monster = false);
+    void clear_owner(ActorId owner);
     void recover_buffs(ActorId owner, std::span<const VisualBuff> buffs,
                        const std::unordered_map<int,int>& effects, std::int64_t now, double rate);
     const auto& sounds() const { return sounds_; }

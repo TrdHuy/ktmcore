@@ -353,6 +353,10 @@ void Effects::decorate(ActorId owner, int effect, double rate, bool monster) {
     job.effect = effect;
 }
 
+void Effects::clear_owner(ActorId owner) {
+    std::erase_if(auras_,[owner](const Aura& job){ return job.owner == owner; });
+}
+
 void Effects::recover_buffs(ActorId owner, std::span<const VisualBuff> buffs,
                             const std::unordered_map<int,int>& effects, std::int64_t now, double rate) {
     if (owner <= 0) return;
