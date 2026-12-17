@@ -37,4 +37,13 @@ int main() {
     require(!gather.tick(1499,3,{60,0},units,false,terrain).collect, "post-click delay");
     gather.clear();
     require(gather.update({1,1,1,"test"},.01)->percent == 100 && !gather.update({},0), "progress");
+    // Seventeen near-equal distances: List.Sort picks the 60.0 point, where
+    // a linear nearest scan would keep the earlier 60.1 point.
+    const double crowd[] = {61.9,62.2,62.4,62.8,62.2,62.8,60.1,61.4,62.8,61.9,62.7,60.3,61.4,60.7,61.6,61.7,60.0};
+    std::vector<Resident> ring;
+    for (int i = 0; i < 17; ++i) ring.push_back({100+i,5,{float(crowd[i]),0},""});
+    Gathering many;
+    many.next_click = 1;
+    auto pick = many.tick(10,5,{0,0},ring,false,terrain);
+    require(pick.walk && many.approach == 116, "reference sort order");
 }

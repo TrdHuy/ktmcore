@@ -202,15 +202,21 @@ Interaction Gathering::tick(std::int64_t now, int code, Position hero, Residents
         next_click = now + 500;
         return {};
     }
-    double best = std::numeric_limits<double>::infinity();
-    const Resident* selected = nullptr;
+    // The reference sorts the candidates with List.Sort and takes the first;
+    // above 16 rows its partitions differ from a linear nearest scan.
+    std::vector<const Resident*> candidates;
+    std::vector<double> distances;
     for (auto& row : points) {
         if (row.code != code || (approach >= 0 && row.id != approach)) continue;
-        double distance = (hero-row.point).length();
-        if (!selected || distance-best <= -1) {
-            selected = &row;
-            best = distance;
-        }
+        candidates.push_back(&row);
+        distances.push_back((hero-row.point).length());
+    }
+    const Resident* selected = nullptr;
+    double best = 0;
+    if (!candidates.empty()) {
+        auto first = distance_order(distances).front();
+        selected = candidates[first];
+        best = distances[first];
     }
     if (quest) {
         if (approach < 0) resume_at = now + 1000;
