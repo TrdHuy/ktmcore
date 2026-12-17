@@ -80,6 +80,9 @@ public:
     std::deque<Record> pending;
     Records live;
     Keys order;
+    // Packs hidden by the lifetime pass of the last advance, in slot order. A
+    // pack may expire and reappear under the same ID within one advance.
+    Keys expired;
     void remove(int64_t);
     void advance(int64_t frame,int64_t local_ms,int64_t server_delta);
     // Render positions: a vacated slot stays empty until the next arrival reuses it.

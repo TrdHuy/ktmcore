@@ -81,4 +81,12 @@ int main(int argc,char**) {
     reuse.pending.push_back(make(4-100));
     reuse.advance(15,15,0);
     require(reuse.slot_ids()[0]==4 && reuse.slot_ids()[1]==2,"latest vacancy first");
+    Drops again;
+    again.pending.push_back(make(7-100));
+    again.advance(0,0,0);
+    again.pending.push_back(make(7-100));
+    again.advance(5,5,60000);
+    require(again.expired==Keys{7} && again.live.contains(7),"expired and reappeared");
+    again.advance(6,6,0);
+    require(again.expired.empty(),"expired list resets");
 }

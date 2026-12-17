@@ -139,13 +139,17 @@ void Drops::expire(int64_t server) {
         auto it=expires.find(id);
         if (it==expires.end()) continue;
         ++used;
-        if (server>=it->second) hide(id);
+        if (server>=it->second) {
+            hide(id);
+            expired.push_back(id);
+        }
     }
     snapshot.clear();
 }
 void Drops::advance(int64_t frame,int64_t local,int64_t delta) {
     if (frame==last) return;
     last=frame;
+    expired.clear();
     expire(sum(local,delta));
     if (frame%5 || pending.empty()) return;
     auto row=pending.front();
