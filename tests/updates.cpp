@@ -21,6 +21,13 @@ int main(int argc,char**) {
             std::cout<<changes.gains.size()<<" "<<bool(changes.portrait)<<"\n";
         }
     }
+    // GM flag: the first field is ignored, the second must be an int32.
+    c.text(213,"x:1");
+    require(c.role.number(43)==1,"gm flag ignores role id");
+    for (auto bad:{"1:2:3","1","1:y","1:2147483648"}) c.text(213,bad);
+    require(c.role.number(43)==1,"gm flag rejects malformed input");
+    c.text(213,"9: 0 ");
+    require(c.role.number(43)==0,"gm flag cleared");
     c.text(50131,"1:2",{2});
     c.text(50131,"1:2",{2});
     require(c.titles().size()==1,"unique title");

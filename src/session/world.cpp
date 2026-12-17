@@ -152,7 +152,7 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
         out.balance=goods.balance(cmd,text());
         if (cmd==764 && out.balance) role.set(42,*out.balance);
         break;
-    case 138: case 141: case 170: case 50055: case 50056: case 50057:
+    case 138: case 141: case 170: case 213: case 50055: case 50056: case 50057:
     case 50070: case 50122: case 50130: case 50131: case 50133: {
         auto level=role.number(5);
         out.changes=character.text(cmd,text(),titles);

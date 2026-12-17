@@ -45,6 +45,13 @@ Changes Character::text(int cmd,std::string_view input,const std::set<int64_t>& 
     Changes out;
     if (!number(role.fields,1)) return out;
     auto fields=split_fields(input);
+    // PlayZone_Network.cs: exactly two fields; only the second, the GM
+    // flag, is read, and it applies to the leader whatever the first says.
+    if (cmd==213) {
+        if (fields.size()!=2) return out;
+        if (auto auth=parse(fields[1])) role.set(43,*auth);
+        return out;
+    }
     bool funds=cmd==138 || cmd==170;
     bool title=cmd==50130 || cmd==50131;
     std::size_t needed=2;
