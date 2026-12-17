@@ -35,6 +35,9 @@ public:
                std::int64_t now);
     static std::string clock(std::int64_t seconds);
     std::vector<BuffSlot> visible(std::int64_t now);
+    // Every live slot in display order, including those still waiting for
+    // the initial refresh.
+    [[nodiscard]] const std::vector<BuffSlot>& slots() const { return active_; }
 
 private:
     std::vector<BuffSlot> active_;
