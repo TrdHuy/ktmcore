@@ -47,6 +47,11 @@ int main(int argc,char**) {
     l.resumed(true,false);
     l.finish_region(false,false,true,false);
     require(l.phase=="resource_error","missing assets");
+    for (auto [fatal,resumable,expected]:{std::tuple{true,true,"resource_error"},{false,true,"disconnected"},{false,false,"guest"}}) {
+        l.phase="reconnecting";
+        l.resumed(false,resumable,fatal);
+        require(l.phase==std::string(expected),"failed resume");
+    }
     auto ready=begin_play("1",1,false,false);
     require(ready.active && ready.announce && ready.accepted,"ready");
     require(begin_play("1",1,true,false).accepted && !begin_play("1",1,true,true).accepted,"transfer");

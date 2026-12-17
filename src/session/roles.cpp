@@ -115,6 +115,19 @@ GateResult init_error(std::int64_t code, std::int64_t seconds) {
     }
 }
 
+PlayError play_error(bool decoded, std::int64_t code) {
+    if (!decoded) return PlayError::missing;
+    if (code >= 0) return PlayError::none;
+    switch (code) {
+    case -10: return PlayError::locked;
+    case -70: return PlayError::suspended;
+    case -30: return PlayError::second_password;
+    case -40: return PlayError::wait;
+    case -60: return PlayError::reload;
+    default: return PlayError::invalid;
+    }
+}
+
 void RoleGate::start(std::int64_t now) { started_ = true; last_ = received_ = now; }
 void RoleGate::acknowledge(std::int64_t now) { if (started_) received_ = now; }
 

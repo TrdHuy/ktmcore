@@ -9,6 +9,14 @@ int main(int argc, char**) {
             "creation result");
     require(list_error("-2:x")==GateError::full && list_error("-1")==GateError::none,"list rejection");
     require(init_error(-40,0).error==GateError::wait && init_error(-80,123).minutes==2,"init error");
+    require(play_error(false,5)==PlayError::missing && play_error(true,7)==PlayError::none &&
+            play_error(true,0)==PlayError::none,"play entry accepted");
+    require(play_error(true,-10)==PlayError::locked && play_error(true,-70)==PlayError::suspended &&
+            play_error(true,-30)==PlayError::second_password && play_error(true,-40)==PlayError::wait &&
+            play_error(true,-60)==PlayError::reload && play_error(true,-2)==PlayError::invalid &&
+            play_error(true,-20)==PlayError::invalid,"play entry rejected");
+    require(fatal(PlayError::locked) && fatal(PlayError::missing) && fatal(PlayError::invalid) &&
+            !fatal(PlayError::wait) && !fatal(PlayError::reload) && !fatal(PlayError::none),"fatal play errors");
     for (auto source : {"","0:x","1:1$0$2$a$4$5$1_2_3_4_5","1:bad|2$0$1$b$2$4$_",
                         "1:1$1$1$a$2$0$|2$0$1$b$3$0$|3$1$1$c$5$1$|4$1$4$d$4$0$|5$0$3$e$5$0$",
                         "1:2147483648$0$1$a$4$0$","1:1$0$1$a$4$9223372036854775808$",

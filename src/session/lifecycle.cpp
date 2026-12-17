@@ -159,8 +159,10 @@ bool Lifecycle::resume(bool pending) {
     phase=pending?"entering":"reconnecting";
     return true;
 }
-void Lifecycle::resumed(bool success,bool resumable) {
+void Lifecycle::resumed(bool success,bool resumable,bool fatal) {
     if (phase!="entering" && phase!="reconnecting") return;
-    phase=success?"loading_region":(resumable?"disconnected":"guest");
+    if (success) phase="loading_region";
+    else if (fatal) phase="resource_error";
+    else phase=resumable?"disconnected":"guest";
 }
 } // namespace ktmcore::session

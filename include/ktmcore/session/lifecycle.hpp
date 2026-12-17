@@ -48,6 +48,8 @@ public:
     void finish_region(bool loaded,bool played,bool missing,bool map_error);
     bool take_switch(bool pending);
     bool resume(bool pending);
-    void resumed(bool success,bool resumable);
+    // A fatal rejection shows its message and leaves through resource_error,
+    // whose only action is to exit, as Unity quits after the dialog.
+    void resumed(bool success,bool resumable,bool fatal=false);
 };
 } // namespace ktmcore::session

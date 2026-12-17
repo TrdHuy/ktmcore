@@ -37,6 +37,14 @@ enum class GateError { none, full, list, limit, locked, temporary, wait, invalid
 struct GateResult { GateError error; std::int64_t minutes = 0; };
 [[nodiscard]] GateError list_error(std::string_view reply);
 [[nodiscard]] GateResult init_error(std::int64_t code, std::int64_t seconds);
+// PlayZone_Network.cs answers a rejected entry while already in the game
+// scene. Every dialog there quits the application, except -40 (keep waiting)
+// and -60 (drop the connection and game data without a dialog).
+enum class PlayError { none, missing, locked, suspended, second_password, wait, reload, invalid };
+[[nodiscard]] PlayError play_error(bool decoded, std::int64_t code);
+[[nodiscard]] constexpr bool fatal(PlayError e) {
+    return e!=PlayError::none && e!=PlayError::wait && e!=PlayError::reload;
+}
 
 enum class GateAction { none, ping, close };
 // Times are signed milliseconds, as in the client, so a start before the
