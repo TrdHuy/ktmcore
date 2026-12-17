@@ -1,3 +1,4 @@
+#include <limits>
 #include <ktmcore/session/access.hpp>
 #include <ktmcore/protocol/result_codes.hpp>
 #include "../protocol/fields.hpp"
@@ -22,7 +23,12 @@ std::int64_t wait_seconds(std::string_view uid) {
             if (s.starts_with(space)) s.remove_prefix(space.size());
             if (s.ends_with(space)) s.remove_suffix(space.size());
         }
-        if (s.size()==size) return parse_integer(s).value_or(0);
+        if (s.size()==size) {
+            // The client reads the wait with int.TryParse: outside Int32 it shows 0.
+            auto seconds=parse_integer(s).value_or(0);
+            return seconds<std::numeric_limits<std::int32_t>::min() ||
+                   seconds>std::numeric_limits<std::int32_t>::max() ? 0 : seconds;
+        }
     }
 }
 } // namespace

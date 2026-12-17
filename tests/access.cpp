@@ -22,6 +22,10 @@ int main(int argc,char**) {
         if (r.identity) require(r.identity->uid=="12" && r.identity->user=="tu" &&
             r.identity->stamp==4294967300 && r.identity->ticket=="tk" && r.identity->mode==mode,"identity");
     }
+    // int.TryParse bounds: one past Int32 in either direction shows 0 seconds.
+    for (auto [uid,seconds]:{std::pair{"-3:2147483647",INT64_C(2147483647)},{"-3:2147483648",INT64_C(0)},
+                              {"-3:-2147483648",INT64_C(-2147483648)},{"-3:-2147483649",INT64_C(0)}})
+        require(verify({{1,bytes(uid)}}).wait==seconds,"Int32 wait");
     require(verify({}).error==AccessError::maintenance &&
             verify({{1,Value{int64_t{2}}}}).error==AccessError::maintenance,"invalid fields");
     for (auto id:{"-1","-2","-100","-11005","2","1"}) for(auto adult:{"0","1","2"}) {
