@@ -5,7 +5,13 @@
 
 namespace ktmcore::gameplay {
 namespace {
+// int.Parse with NumberStyles.Integer: white space U+0009..U+000D and U+0020
+// may surround the number.
 std::optional<int> parse(std::string_view field) {
+    constexpr std::string_view white = "\t\n\v\f\r ";
+    auto first = field.find_first_not_of(white);
+    if (first == field.npos) return {};
+    field = field.substr(first,field.find_last_not_of(white)-first+1);
     if (field.starts_with('+')) {
         field.remove_prefix(1);
         if (field.starts_with('-')) return {};

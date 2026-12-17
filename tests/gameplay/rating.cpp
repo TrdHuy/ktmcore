@@ -32,5 +32,8 @@ int main(){
     item.detail = 16;
     require(r.calculate(item,1,{{0,"1|2"},{1,"2|3|4"}})->value == 180 &&
             r.calculate(item,1,{{0,"1|x"},{1,"2|3"}})->value == 100,"stop reading on malformed pair");
+    // int.Parse accepts surrounding ASCII white space but nothing else.
+    require(r.calculate(item,1,{{0," 1 |\t2 "},{1,"\v2\r|\n3\f"}})->value == 180 &&
+            r.calculate(item,1,{{0,"1\u00a0|2"}})->value == 100,"numeric white space");
     require(r.stars[2].value == 0 && Rating::wealth_text(2) == "0.0002","do not mutate shared tier");
 }
