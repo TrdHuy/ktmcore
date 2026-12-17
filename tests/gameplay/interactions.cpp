@@ -46,4 +46,17 @@ int main() {
     many.next_click = 1;
     auto pick = many.tick(10,5,{0,0},ring,false,terrain);
     require(pick.walk && many.approach == 116, "reference sort order");
+    // The label scan sees only displayed residents; a click reaches any.
+    NpcShortcut shown;
+    InteractionState partial = scene;
+    partial.intent = {};
+    partial.labels = std::span<const Resident>(units.data()+1,1);
+    shown.step(partial,terrain,0,0);
+    require(shown.target->id == 42, "displayed labels only");
+    partial.labels = std::span<const Resident>();
+    shown.step(partial,terrain,1000,0);
+    require(!shown.target, "no label displayed");
+    shown.approaching = 41;
+    shown.destination = {};
+    require(shown.step(partial,terrain,1100,0).selected == 41, "resume an undisplayed resident");
 }

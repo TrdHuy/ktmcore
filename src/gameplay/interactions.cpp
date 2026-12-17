@@ -104,7 +104,7 @@ Interaction NpcShortcut::step(const InteractionState& s, const Navigation& terra
     if (!target || target->id != clicked) clicked = 0;
     if (now >= scan_at) {
         target.reset();
-        if (auto nearest_unit = nearest(s.units,s.hero)) target = *nearest_unit;
+        if (auto nearest_unit = nearest(s.labels.value_or(s.units),s.hero)) target = *nearest_unit;
         scan_at = now + 1000;
     }
     if (!clicked && !approaching) return {};

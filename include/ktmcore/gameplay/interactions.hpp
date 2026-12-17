@@ -30,7 +30,10 @@ struct QuestResident {
 };
 
 struct InteractionState {
+    // Every resident a click can reach. The label scan uses labels when
+    // given: only the residents displayed so far, in display order.
     Residents units{};
+    std::optional<Residents> labels{};
     std::int64_t generation{};
     Position hero{}, intent{};
     bool playing{}, online{}, frozen{}, selling{}, alive{}, flying{};
