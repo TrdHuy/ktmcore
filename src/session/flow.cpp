@@ -116,7 +116,7 @@ std::string Flow::decide(Intent intent) {
         if (issue==InputIssue::none && intent.village==-1) issue=InputIssue::village;
         if (issue!=InputIssue::none) return "invalid";
         phase="entering";
-    } else if (op=="answer_update" || op=="answer_app_update") {
+    } else if (op=="answer_update" || op=="answer_app_update" || op=="answer_network") {
         if (!intent.has_boolean_answer) return {};
     } else if (op!="outfit" && op!="retry") {
         if (phase!="playing") return {};

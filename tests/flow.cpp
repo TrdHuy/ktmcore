@@ -29,4 +29,8 @@ int main(int argc,char**) {
     flow.observe("playing",3);
     require(flow.decide({"submit_editor"}).empty() && flow.decide({"retry_scene_pack"}).empty() &&
             flow.decide({"answer_update"}).empty(),"stale");
+    // The startup network dialog answers before any session phase.
+    flow.observe("guest",0);
+    require(flow.decide({"answer_network",U"",0,0,0,true})=="answer_network" &&
+            flow.decide({"answer_network"}).empty(),"network answer");
 }
