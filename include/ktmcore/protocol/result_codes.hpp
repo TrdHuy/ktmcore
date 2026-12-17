@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
+#include <string_view>
 
 namespace ktmcore::protocol {
 // A result only has meaning within the command family that sent it.
@@ -90,4 +92,10 @@ enum class Login : std::int32_t {
 enum class Match : std::int32_t {
     match_ended = -4006,
 };
+// Every named result, so hosts and tools can check their copies against one source.
+struct CodeName {
+    std::string_view family, name;
+    std::int32_t value;
+};
+[[nodiscard]] std::span<const CodeName> code_names();
 } // namespace ktmcore::protocol

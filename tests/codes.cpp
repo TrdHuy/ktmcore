@@ -1,6 +1,7 @@
 #include <ktmcore/protocol/result_codes.hpp>
 #include "test_support.hpp"
 #include <iostream>
+#include <set>
 #include <type_traits>
 
 using namespace ktmcore::protocol;
@@ -92,4 +93,12 @@ int main(int argc, char**) {
     check("expired",Login::expired,-1);
     check("closing",Login::closing,-2);
     check("match_ended",Match::match_ended,-4006);
+    // The table names each value once per family and agrees with the enums.
+    const auto names = code_names();
+    require(names.size() == 78,"table size");
+    std::set<std::pair<std::string_view,std::string_view>> seen;
+    for (const auto& code : names) require(seen.insert({code.family,code.name}).second,"unique name");
+    require(names.front().family == "World" && names.front().name == "silent" && names.front().value == 0,"first");
+    require(names.back().family == "Match" && names.back().value == -4006,"last");
 }
+

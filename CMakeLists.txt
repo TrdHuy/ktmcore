@@ -14,6 +14,7 @@ add_library(ktmcore STATIC
     src/protocol/commerce.cpp
     src/protocol/group_name.cpp
     src/protocol/orders.cpp
+    src/protocol/result_codes.cpp
     src/protocol/trade.cpp
     src/serialization/layouts.cpp
     src/session/conversion.cpp
