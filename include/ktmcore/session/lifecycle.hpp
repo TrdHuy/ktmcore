@@ -41,6 +41,8 @@ public:
     // Leaving the game, or a request that failed to send while playing.
     void leave();
     bool interrupted();
+    // Scene content that failed to load while playing.
+    bool resources_failed();
     void snapshot(bool connected,bool active,bool transfer,bool resumable);
     [[nodiscard]] std::int64_t pending_map() const;
     void finish_region(bool loaded,bool played,bool missing,bool map_error);

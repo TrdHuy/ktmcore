@@ -126,6 +126,11 @@ void Lifecycle::leave() {
     list_sent=waiting=rejected=village_error=false;
     phase="lost";
 }
+bool Lifecycle::resources_failed() {
+    if (phase!="playing") return false;
+    phase="resource_error";
+    return true;
+}
 bool Lifecycle::interrupted() {
     if (phase!="playing") return false;
     phase="disconnected";

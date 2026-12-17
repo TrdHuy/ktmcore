@@ -72,6 +72,9 @@ int main(int argc,char**) {
     require(!h.interrupted(),"interrupt only while playing");
     h.finish_region(true,true,false,false);
     require(h.interrupted() && h.phase=="disconnected","interrupted");
+    require(!h.resources_failed(),"resources only while playing");
+    h.phase="playing";
+    require(h.resources_failed() && h.phase=="resource_error","resources");
     h.list_sent=true;
     h.leave();
     require(h.phase=="lost" && !h.list_sent,"leave");
