@@ -47,4 +47,7 @@ int main() {
     require(gone.advance(50,{},{},{},{{9,{}}},{},turns).size() == 2, "forget keeps flying labels");
     gone.queue({8,4,13,true,false,false,true},{});
     require(gone.advance(60,{},{},{},{{8,{}}},{},turns).size() == 3, "forget clears interval");
+    require(gone.recent() == std::vector<ActorId>{8,9} && gone.waiting().empty(), "recent");
+    gone.reset_intervals();
+    require(gone.recent().empty(), "reset intervals");
 }

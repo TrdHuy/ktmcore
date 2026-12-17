@@ -41,6 +41,13 @@ void Hits::queue(HitEvent event, Position point) {
     it->second.push_back(std::move(row));
 }
 
+std::vector<ActorId> Hits::recent() const {
+    std::vector<ActorId> ids;
+    for (auto& entry : last_) ids.push_back(entry.first);
+    std::ranges::sort(ids);
+    return ids;
+}
+
 void Hits::forget(ActorId id) {
     pending_.erase(id);
     last_.erase(id);

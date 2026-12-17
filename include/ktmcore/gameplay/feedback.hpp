@@ -29,6 +29,12 @@ public:
     void queue(HitEvent event, Position point);
     // Drop an actor's queued labels and its display interval.
     void forget(ActorId id);
+    // Let every target show its next label on the following turn.
+    void reset_intervals() { last_.clear(); }
+    // Targets with queued labels, in the order they were first queued.
+    [[nodiscard]] const std::vector<ActorId>& waiting() const { return order_; }
+    // Targets still inside their display interval, ascending.
+    [[nodiscard]] std::vector<ActorId> recent() const;
     const std::vector<Label>& advance(std::int64_t now, Position origin,
                                      std::optional<Position> hero = {},
                                      const ActorPoints& players = {}, const ActorPoints& monsters = {},
