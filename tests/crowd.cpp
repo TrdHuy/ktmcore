@@ -34,4 +34,12 @@ int main(int argc,char**) {
     require(c.complete(*change,false) && c.fallback("4/2/walk"),"unavailable");
     c.retire(actor);
     require(c.previous(actor).empty(),"retire");
+    require(Crowd::facing({10,0},{0,0})==6 && Crowd::facing({0,10},{0,0})==4 &&
+            Crowd::facing({-10,0},{0,0})==2 && Crowd::facing({0,-10},{0,0})==0,"facing");
+    Crowd host;
+    host.restore(true,7,"",{"a"},{"b"},{{actor,"a"}});
+    std::vector<Visible> shown{{actor,"c"}};
+    auto ask=host.next(shown);
+    require(ask && ask->clip=="c" && ask->generation==7 && host.previous(actor)=="a" &&
+            host.loaded().contains("a"),"restore");
 }

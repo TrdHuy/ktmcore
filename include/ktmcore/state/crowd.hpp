@@ -21,6 +21,11 @@ class Crowd {
     std::uint64_t generation=0;
     void orient_one(int64_t id,Position hero,int64_t now);
 public:
+    // Facing (0-7) of a resident at origin turning toward the hero.
+    [[nodiscard]] static int64_t facing(Position hero,Position origin);
+    // For hosts that own the clip cache: resume from their cache state.
+    void restore(bool playing,std::uint64_t generation,std::string pending,std::set<std::string> loaded,
+                 std::set<std::string> missing,std::map<ActorKey,std::string> previous);
     void reset(bool playing);
     void replace(const std::vector<Unit>& units);
     void turn_for(int64_t id,int64_t direction,int64_t now,int64_t delay);
@@ -32,5 +37,7 @@ public:
     bool complete(const ClipRequest&,bool loaded);
     [[nodiscard]] bool fallback(const std::string& key) const { return unavailable.contains(key); }
     [[nodiscard]] std::string previous(ActorKey) const;
+    [[nodiscard]] const std::map<ActorKey,std::string>& active() const { return last; }
+    [[nodiscard]] const std::set<std::string>& loaded() const { return clips; }
 };
 } // namespace ktmcore::state

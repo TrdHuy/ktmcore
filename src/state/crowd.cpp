@@ -3,6 +3,21 @@
 #include <numbers>
 
 namespace ktmcore::state {
+int64_t Crowd::facing(Position hero,Position origin) {
+    float radians=float(std::atan2(double(hero.y-origin.y),double(hero.x-origin.x)));
+    float degrees=radians*(180.f/std::numbers::pi_v<float>);
+    if (degrees<0) degrees+=360.f;
+    return (14-int(std::floor((degrees+22.5)/45.0)))%8;
+}
+void Crowd::restore(bool playing,std::uint64_t serial,std::string request,std::set<std::string> loaded,
+                    std::set<std::string> missing,std::map<ActorKey,std::string> previous) {
+    live=playing;
+    generation=serial;
+    pending=std::move(request);
+    clips=std::move(loaded);
+    unavailable=std::move(missing);
+    last=std::move(previous);
+}
 void Crowd::reset(bool playing) {
     ++generation;
     live=playing;
@@ -41,11 +56,7 @@ void Crowd::orient_one(int64_t id,Position hero,int64_t now) {
     if (turn.elapsed>=turn.duration) { turns.erase(id); return; }
     turn.next=int64_t(std::uint64_t(now)+200);
     turn.elapsed+=0.2f;
-    auto origin=it->second;
-    float radians=float(std::atan2(double(hero.y-origin.y),double(hero.x-origin.x)));
-    float degrees=radians*(180.f/std::numbers::pi_v<float>);
-    if (degrees<0) degrees+=360.f;
-    turn.direction=(14-int(std::floor((degrees+22.5)/45.0)))%8;
+    turn.direction=facing(hero,it->second);
 }
 int64_t Crowd::heading(const Unit& unit) const {
     auto it=turns.find(unit.id);
