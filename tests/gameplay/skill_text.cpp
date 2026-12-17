@@ -63,4 +63,16 @@ int main() {
     auto recursive = view.describe(64,1,support);
     require(recursive.size() == 4 && recursive[0].text == recursive[2].text && recursive[1].text == "0/0",
             "recursive property reference terminates and preserves the parent bonus");
+    // A cast event follows a blank separator. A child with no visible line
+    // still adds one, and blank lines at the end are dropped.
+    book.curves[target.curve].erase(5);
+    book.curve_order[target.curve] = {1286};
+    target.start_skill = 828;
+    auto event = view.describe(64,1,{});
+    require(event.size() == 3 && event[1].text.empty() && event[2].tint == "ffadfa", "event separator and trimmed tail");
+    target.start_skill = 0;
+    book.related[28][64][1286][0] = constant(50);
+    book.curves[source.curve][221][1] = constant(1);
+    auto enchant = view.describe(828,1,{});
+    require(enchant.size() == 2 && enchant[0].tint == "f868f1", "no separator before the first enchant line");
 }

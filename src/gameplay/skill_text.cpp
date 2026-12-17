@@ -168,6 +168,9 @@ void SkillText::append(Description& out, const Skill& skill, const Properties& p
                        const std::vector<int>& base, int level, const SkillSupport& support,
                        bool child, bool preview, Chain chain) const {
     static const SkillBonus empty;
+    // Separators and trimming count only the lines this call adds.
+    const auto start = out.size();
+    auto blank = [&] { out.push_back({"","ffffff"}); };
     auto& bonus = support.contains(skill.id) ? support.at(skill.id) : empty;
     auto keys = ordered(props,base,preview ? empty.order : bonus.order);
     auto symbol = [&](int id) { return symbols_.names.contains(id) ? symbols_.names.at(id) : std::string{}; };
@@ -272,6 +275,7 @@ void SkillText::append(Description& out, const Skill& skill, const Properties& p
         auto link = fields["addenchant"];
         int enchant = link[0];
         if (link[1] > 0 && book_.related.contains(enchant)) {
+            if (out.size() > start) blank();
             auto& ids = book_.related_order.contains(enchant) ? book_.related_order.at(enchant) : empty.order;
             for (int id : ordered(book_.related.at(enchant),ids)) {
                 auto target = book_.skill(id);
@@ -286,8 +290,12 @@ void SkillText::append(Description& out, const Skill& skill, const Properties& p
             int id = fields.contains(name) ? fields.at(name)[0] : fallback;
             auto target = book_.skill(id);
             if (!target || target->curve == "empty") return;
+            if (out.size() > start) blank();
             out.push_back({message+": "+paint("["+target->name+" (Cấp "+std::to_string(level)+")]","0dff00"),"ffadfa"});
+            auto before = out.size();
             append(out,*target,book_.display_properties(id,level,support),order(*target),level,support,true,false,chain);
+            // Unity's AppendLine still adds a line for a child with no visible properties.
+            if (out.size() == before) blank();
         };
         event("skill_startevent",skill.start_skill,"Đồng thời thi triển");
         event("skill_flyevent",-1,"Đồng thời thi triển");
@@ -298,5 +306,6 @@ void SkillText::append(Description& out, const Skill& skill, const Properties& p
         auto v = fields.at("autoskill");
         automatic(out,v[0],v[1],support,chain);
     }
+    while (out.size() > start && out.back().text.empty()) out.pop_back();
 }
 } // namespace ktmcore::gameplay
