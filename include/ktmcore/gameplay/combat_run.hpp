@@ -47,6 +47,9 @@ public:
     static const Skill* available(const Learned& row, const CombatSkills& data);
     std::optional<SupportCast> select(std::int64_t now, const CombatSkills& data,
                                       const Healing* party, bool ready = true, bool pk_enemy = false);
+    // When the next heal or revive check and the next self buff check run.
+    [[nodiscard]] std::int64_t healer_at() const { return healer_at_; }
+    [[nodiscard]] std::int64_t positive_at() const { return positive_at_; }
 private:
     std::int64_t healer_at_{}, positive_at_{};
     std::vector<std::string> notices_;

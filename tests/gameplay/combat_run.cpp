@@ -16,6 +16,7 @@ int main() {
     Aid aid;
     require(aid.select(0,data,&h)->target == 1, "self");
     require(!aid.select(999,data,&h), "heal interval");
+    require(aid.healer_at() == 1000 && aid.positive_at() == 10000, "check times");
     h.grouped = true;
     h.members = {{2,0,100,"a"},{3,10,100,"b"}};
     h.players[2] = {{600,0},20,{}};
