@@ -147,6 +147,12 @@ int CombatRun::select(bool versus_player, int main, const CombatSkills& data, bo
     return fallback != -1 ? fallback : chosen;
 }
 
+void CombatRun::restore(std::unordered_map<int,std::uint64_t> priority,
+                        std::array<std::vector<int>,2> slots) {
+    priority_ = std::move(priority);
+    slots_ = std::move(slots);
+}
+
 void CombatRun::used() {
     if (chosen != -1) ++priority_[chosen];
     chosen = -1;

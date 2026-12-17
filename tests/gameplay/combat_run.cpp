@@ -37,6 +37,9 @@ int main() {
     run.configure(std::array{98,110},{},data);
     require(run.select(false,1,data,true) == 98, "first");
     run.used();
+    CombatRun copy;
+    copy.restore(run.priority(),run.slots());
+    require(copy.select(false,1,data,true) == 110 && copy.priority().at(98) == 1, "restore");
     require(run.select(false,1,data,true) == 110, "rotate");
     learned[0].cooldown = learned[1].cooldown = 500;
     require(run.select(false,1,data,true) == 1, "fallback");

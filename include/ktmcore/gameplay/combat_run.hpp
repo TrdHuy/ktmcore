@@ -76,6 +76,11 @@ public:
     BeforeAttack before_attack(std::int64_t now, bool horse, bool has_target,
                                Position position, std::optional<double> radius);
     BeforeAttack resume(std::int64_t now, int fight, int map, bool idle);
+    // For hosts that keep the run between calls: skill use counts and the
+    // configured training (0) and duel (1) skills.
+    void restore(std::unordered_map<int,std::uint64_t> priority, std::array<std::vector<int>,2> slots);
+    [[nodiscard]] const std::unordered_map<int,std::uint64_t>& priority() const { return priority_; }
+    [[nodiscard]] const std::array<std::vector<int>,2>& slots() const { return slots_; }
 
 private:
     std::unordered_map<int,std::uint64_t> priority_;
