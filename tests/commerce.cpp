@@ -49,6 +49,7 @@ int main(int argc, char**) {
     require(shop.take_catalog() && !shop.take_catalog() && shop.pack(product) == "2024:???", "UTF-16 units");
     require(shop.purchase(1,3,2,1,8,9) == "1:3:2:8:9" && !shop.purchase(1,3,2,2,8,9), "catalog grouping");
     require(shop.snapshot()->open && !shop.snapshot(), "snapshot once");
+    require(!shop.tab().empty(), "tab kept after the snapshot");
     require(!stalls.announce("1:test",1,true) && stalls.title() == "test", "own name");
     if (argc == 1) return 0;
     for (int action=0; action<=9; ++action) for (bool riding : {false,true}) {

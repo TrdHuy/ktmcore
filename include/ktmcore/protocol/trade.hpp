@@ -42,6 +42,8 @@ public:
     [[nodiscard]] std::optional<TradeView> snapshot(std::int64_t role);
     [[nodiscard]] std::optional<std::string> change(std::int64_t role, TradeChange op, std::int64_t cash = 0);
     [[nodiscard]] auto partner() const { return partner_; }
+    // The exchange ticket agreed or requested, or -1.
+    [[nodiscard]] auto ticket() const { return ticket_; }
 private:
     [[nodiscard]] const Offer& offer(std::int64_t role) const;
     std::optional<TradeSheet> sheet_;

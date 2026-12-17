@@ -9,7 +9,7 @@ using namespace ktmcore::session;
 int main(int argc, char**) {
     Trade state;
     require(!state.invite(1,2,false) && state.invite(1,2,true) == "1:2:1:-1", "nearby");
-    require(state.answer(1,2,7,true) == "1:2:3:7", "accept");
+    require(state.ticket() == -1 && state.answer(1,2,7,true) == "1:2:3:7" && state.ticket() == 7, "accept");
     state.receive("7:1:3:3",1,{2,3});
     require(state.partner() == -1, "wrong peer");
     state.receive("7:1:2:3",1,{2,3});

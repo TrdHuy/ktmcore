@@ -56,6 +56,8 @@ public:
                                                       int group, std::int64_t store, std::int64_t coupon) const;
     [[nodiscard]] std::optional<std::string> pack(std::string_view id) const;
     [[nodiscard]] static bool top_up(std::string_view response);
+    // The open shop tab as last received or changed, without consuming a snapshot.
+    [[nodiscard]] const serialization::Object& tab() const { return tab_; }
 private:
     serialization::Object tab_, catalog_;
     bool changed_ = false, opening_ = false, fresh_ = false;
