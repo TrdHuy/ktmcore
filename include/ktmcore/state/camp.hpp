@@ -27,6 +27,8 @@ public:
     void stop();
     void reset(int64_t fight);
     [[nodiscard]] bool busy() const { return target>=0 || restart_at>0; }
+    // Whether the gathering progress bar has appeared for the current target.
+    [[nodiscard]] bool showing() const { return visible; }
     [[nodiscard]] Support support(int64_t now,const CampContext&);
     [[nodiscard]] int64_t choose(int64_t now,Position hero,const FieldObjects&);
     [[nodiscard]] CampStep tick(int64_t now,bool enabled,bool idle,bool progress,Position hero,

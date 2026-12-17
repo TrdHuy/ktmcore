@@ -22,10 +22,11 @@ int main(int argc,char**) {
     c.reset(1);
     require(c.tick(14001,true,true,false,{},points,false)==CampStep::start && c.target==2,"choose");
     require(c.tick(14002,true,true,false,{},points,true)==CampStep::approach,"walk");
-    require(c.tick(15000,true,true,true,{},points,false)==CampStep::none &&
+    require(!c.showing(),"bar not shown yet");
+    require(c.tick(15000,true,true,true,{},points,false)==CampStep::none && c.showing() &&
             c.tick(15001,true,true,false,{},points,false)==CampStep::none &&
             c.tick(16000,true,true,false,{},points,false)==CampStep::none &&
-            c.tick(16001,true,true,false,{},points,false)==CampStep::restart,"restart");
+            c.tick(16001,true,true,false,{},points,false)==CampStep::restart && !c.showing(),"restart");
     CampContext info;
     info.invite=true;
     info.group=1;
