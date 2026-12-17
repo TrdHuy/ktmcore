@@ -88,6 +88,19 @@ void order(Rows& rows, int lo, int hi, int depth) {
 bool normal(int type) { return type == 0 || type == 5 || type == 6 || type == 8 || type == 9; }
 }
 
+std::vector<std::size_t> distance_order(std::span<const double> distances) {
+    Rows rows(distances.size());
+    for (std::size_t i = 0; i < distances.size(); ++i) {
+        rows[i].id = ActorId(i);
+        rows[i].distance = distances[i];
+    }
+    order(rows,0,int(rows.size())-1,2*std::bit_width(rows.size()));
+    std::vector<std::size_t> result;
+    result.reserve(rows.size());
+    for (auto& row : rows) result.push_back(std::size_t(row.id));
+    return result;
+}
+
 bool Monster::eligible(int ours) const { return hp > 0 && camp != -1 && camp != ours && type != 10; }
 
 const Monster* Population::monster(ActorId id) const {

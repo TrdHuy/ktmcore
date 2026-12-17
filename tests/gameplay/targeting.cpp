@@ -70,4 +70,13 @@ int main() {
     s.type = 2;
     pop.allowed = true;
     require(cast.choose_target(s,pop,true,true).id == 11, "explicit revive kept");
+    // Truncated ties keep their insertion-sort order; a long list partitions.
+    std::vector<double> near{3.5,3.0,1.0,2.9};
+    require(distance_order(near) == std::vector<std::size_t>{2,0,1,3}, "distance order ties");
+    std::vector<double> many;
+    for (int i = 0; i < 40; ++i) many.push_back(double((i*37)%40)+0.5*(i%2));
+    auto sorted = distance_order(many);
+    require(sorted.size() == 40, "distance order size");
+    for (std::size_t i = 1; i < sorted.size(); ++i)
+        require(many[sorted[i]]-many[sorted[i-1]] > -1.0, "distance order sorted");
 }

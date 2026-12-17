@@ -55,6 +55,10 @@ public:
                        std::optional<Aim> peer = {}, bool ignore_target = false);
 };
 
+// Indexes of the distances in the order the reference List.Sort leaves them,
+// with the truncated distance comparison used for every target list.
+std::vector<std::size_t> distance_order(std::span<const double> distances);
+
 using Exclusions = std::unordered_set<ActorId>;
 class AutoTarget {
 public:
