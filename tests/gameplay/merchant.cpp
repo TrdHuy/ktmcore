@@ -38,4 +38,19 @@ int main() {
     require(!m.target && !m.active && m.owner == -1 && m.pending.empty(),"stop clears ownership");
     require(!Merchant::below({},10) && !Merchant::below(StarScore{"blue",4},2),
             "unknown and exact threshold are protected");
+    // A host rating sees each eligible row and names the queued ones.
+    Merchant hosted;
+    hosted.active = true;
+    hosted.owner = 7;
+    std::vector<ItemId> rated;
+    hosted.collect(rows,items,
+                   [&](const BagItem& row, const ItemSpec&) {
+                       rated.push_back(row.item.db);
+                       return std::optional<StarScore>(StarScore{"",row.item.db == 5 ? 2 : 9});
+                   },
+                   [](const BagItem& row, const ItemSpec&) { return "row "+std::to_string(row.item.db); },
+                   2,100);
+    require(rated.size() == 2 && hosted.pending.size() == 1 && hosted.pending[0].sell == 5 &&
+            hosted.pending[0].label == "row 5" && hosted.pending[0].owner == 7 && hosted.selling,
+            "host rating");
 }

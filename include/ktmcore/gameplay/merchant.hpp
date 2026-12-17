@@ -1,5 +1,6 @@
 #pragma once
 #include <ktmcore/gameplay/rating.hpp>
+#include <functional>
 
 namespace ktmcore::gameplay {
 struct SaleOrder {
@@ -24,6 +25,11 @@ struct Merchant {
     static bool eligible(const BagItem& row, const ItemSpec& item);
     static bool below(const std::optional<StarScore>& score, int threshold);
     void collect(BagRows goods, const ItemSpecs& items, const Rating& rating, int threshold, std::int64_t now);
+    // The same queue with a host rating: score and label one bag row.
+    using Score = std::function<std::optional<StarScore>(const BagItem&, const ItemSpec&)>;
+    using Label = std::function<std::string(const BagItem&, const ItemSpec&)>;
+    void collect(BagRows goods, const ItemSpecs& items, const Score& score, const Label& label,
+                 int threshold, std::int64_t now);
     void ready(std::int64_t now);
     // The caller checks ownership, online and gameplay state before ticking.
     Intent tick(std::int64_t now, bool sort, bool& enabled, BagRows goods);

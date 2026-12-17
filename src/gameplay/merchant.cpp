@@ -42,14 +42,20 @@ bool Merchant::below(const std::optional<StarScore>& score, int threshold) {
     return score && score->units/2.0 < threshold;
 }
 void Merchant::collect(BagRows goods, const ItemSpecs& items, const Rating& rating, int threshold, std::int64_t now) {
+    collect(goods,items,
+            [&](const BagItem& row, const ItemSpec& item) { return rating.calculate(item,row.item.forge,row.params); },
+            [&](const BagItem& row, const ItemSpec& item) { return rating.label(item,row.item.forge); },
+            threshold,now);
+}
+void Merchant::collect(BagRows goods, const ItemSpecs& items, const Score& score, const Label& label,
+                       int threshold, std::int64_t now) {
     if (!active || selling) return;
     pending.clear();
     for (auto& row : goods) {
         auto entry = items.find(row.item.id);
         if (entry == items.end() || !eligible(row,entry->second)) continue;
         auto& item = entry->second;
-        if (below(rating.calculate(item,row.item.forge,row.params),threshold))
-            pending.push_back({row.item.db,owner,row,rating.label(item,row.item.forge)});
+        if (below(score(row,item),threshold)) pending.push_back({row.item.db,owner,row,label(row,item)});
     }
     ready(now);
 }
