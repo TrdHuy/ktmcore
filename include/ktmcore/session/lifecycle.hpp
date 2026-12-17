@@ -22,10 +22,25 @@ public:
     std::uint64_t start(bool server);
     void authenticated(std::uint64_t revision,bool accepted,bool gated,bool roster,bool directory_error);
     void back(bool exit);
+    // Server list back to the login form.
+    bool back_login();
+    // Roster to the village list, before villages_loaded.
+    bool load_villages();
     void villages_loaded(bool ok);
     int select(int index,const Roster&);
+    // For a host that resolved the roster slot itself; id is 0 when nothing was chosen.
+    int select(int id);
+    // Creation form to the pending request, before created.
+    bool create();
     int created(bool ok,const Roster&);
+    // For a host that validated the reply and the new roster itself.
+    bool created(bool ok);
     bool entered(const serialization::Object& role,int expected,std::string_view sync);
+    // For a host that validated the entry packet itself.
+    bool entered(bool ok,std::int64_t region,std::int64_t px,std::int64_t py);
+    // Leaving the game, or a request that failed to send while playing.
+    void leave();
+    bool interrupted();
     void snapshot(bool connected,bool active,bool transfer,bool resumable);
     [[nodiscard]] std::int64_t pending_map() const;
     void finish_region(bool loaded,bool played,bool missing,bool map_error);

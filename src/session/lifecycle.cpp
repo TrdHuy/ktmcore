@@ -57,42 +57,78 @@ void Lifecycle::back(bool exit) {
         leave_roles();
     }
 }
+bool Lifecycle::back_login() {
+    if (phase!="servers") return false;
+    directory=false;
+    phase="guest";
+    return true;
+}
+bool Lifecycle::load_villages() {
+    if (phase!="roster") return false;
+    phase="loading_villages";
+    return true;
+}
 void Lifecycle::villages_loaded(bool ok) {
     if (phase!="loading_villages") return;
     if (ok) phase="creation";
     else failure();
 }
 int Lifecycle::select(int index,const Roster& list) {
-    if (phase!="roster") return 0;
-    auto id=list.selected(index);
-    if (id<=0) return 0;
+    return phase=="roster" ? select(list.selected(index)) : 0;
+}
+int Lifecycle::select(int id) {
+    if (phase!="roster" || id<=0) return 0;
     phase="entering";
     return id;
 }
+bool Lifecycle::create() {
+    if (phase!="creation") return false;
+    phase="creating";
+    return true;
+}
 int Lifecycle::created(bool ok,const Roster& list) {
     if (phase!="creating") return 0;
-    if (!ok || list.selected(0)<=0 || list.rows().back().id<=0) {
+    ok=ok && list.selected(0)>0 && list.rows().back().id>0;
+    return created(ok) ? list.rows().back().id : 0;
+}
+bool Lifecycle::created(bool ok) {
+    if (phase!="creating") return false;
+    if (!ok) {
         failure();
-        return 0;
+        return false;
     }
     phase="entering";
-    return list.rows().back().id;
+    return true;
 }
 bool Lifecycle::entered(const serialization::Object& row,int expected,std::string_view sync) {
     using namespace protocol::detail;
     if (phase!="entering") return false;
     auto name=field(row,2);
     auto id=number(row,1),region=number(row,12),px=number(row,13),py=number(row,14);
-    if (expected<=0 || !id || *id!=expected || !name || !std::holds_alternative<std::string>(name->data) ||
-        !region || *region<=0 || !px || !py || sync.substr(0,sync.find(':'))!=std::to_string(expected)) {
+    bool ok=expected>0 && id && *id==expected && name && std::holds_alternative<std::string>(name->data) &&
+        region && *region>0 && px && py && sync.substr(0,sync.find(':'))==std::to_string(expected);
+    return ok ? entered(true,*region,*px,*py) : entered(false,0,0,0);
+}
+bool Lifecycle::entered(bool ok,std::int64_t region,std::int64_t px,std::int64_t py) {
+    if (phase!="entering") return false;
+    if (!ok || region<=0) {
         failure();
         return false;
     }
-    map=*region;
-    x=*px;
-    y=*py;
+    map=region;
+    x=px;
+    y=py;
     directory=waiting=rejected=village_error=false;
     phase="loading_region";
+    return true;
+}
+void Lifecycle::leave() {
+    list_sent=waiting=rejected=village_error=false;
+    phase="lost";
+}
+bool Lifecycle::interrupted() {
+    if (phase!="playing") return false;
+    phase="disconnected";
     return true;
 }
 void Lifecycle::snapshot(bool connected,bool active,bool transfer,bool resumable) {

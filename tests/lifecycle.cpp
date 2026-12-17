@@ -51,4 +51,28 @@ int main(int argc,char**) {
     require(ready.active && ready.announce && ready.accepted,"ready");
     require(begin_play("1",1,true,false).accepted && !begin_play("1",1,true,true).accepted,"transfer");
     require(resume_reply("",false,false)==Resume::retry && resume_reply("1:2",false,false)==Resume::enter,"resume");
+
+    Lifecycle h;
+    require(!h.back_login() && !h.load_villages() && !h.create() && h.select(4)==0,"host steps need their phase");
+    h.phase="servers";
+    h.directory=true;
+    require(h.back_login() && h.phase=="guest" && !h.directory,"back to login");
+    h.phase="roster";
+    require(h.select(0)==0 && h.phase=="roster" && h.select(4)==4 && h.phase=="entering","host select");
+    require(!h.entered(true,0,1,1) && h.phase=="guest","entry without region");
+    h.phase="roster";
+    require(h.load_villages() && h.phase=="loading_villages","villages");
+    h.villages_loaded(true);
+    require(h.create() && h.phase=="creating" && !h.create(),"create");
+    h.village_error=true;
+    require(!h.created(false) && h.phase=="creation" && !h.village_error,"creation failure");
+    require(h.create() && h.created(true) && h.phase=="entering","created");
+    h.waiting=true;
+    require(h.entered(true,9,2,3) && h.pending_map()==9 && !h.waiting,"host entry");
+    require(!h.interrupted(),"interrupt only while playing");
+    h.finish_region(true,true,false,false);
+    require(h.interrupted() && h.phase=="disconnected","interrupted");
+    h.list_sent=true;
+    h.leave();
+    require(h.phase=="lost" && !h.list_sent,"leave");
 }
