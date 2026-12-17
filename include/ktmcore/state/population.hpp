@@ -82,6 +82,8 @@ public:
     Keys order;
     void remove(int64_t);
     void advance(int64_t frame,int64_t local_ms,int64_t server_delta);
+    // Render positions: a vacated slot stays empty until the next arrival reuses it.
+    [[nodiscard]] const auto& slot_ids() const { return slots; }
 };
 enum class UnitKind { npc,monster,gather,zone };
 struct Unit {

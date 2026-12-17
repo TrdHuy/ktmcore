@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <ktmcore/state/population.hpp>
 #include "test_support.hpp"
 #include <iostream>
@@ -71,4 +72,13 @@ int main(int argc,char**) {
         }
     }
     require(drops.live.empty(),"expiry");
+    require(!drops.slot_ids().empty() && std::none_of(drops.slot_ids().begin(),drops.slot_ids().end(),
+            [](auto slot){return slot.has_value();}),"slots stay for reuse");
+    Drops reuse;
+    for (int64_t id:{1,2,3}) reuse.pending.push_back(make(id-100));
+    for (int t=0;t<15;t+=5) reuse.advance(t,t,0);
+    reuse.remove(1);
+    reuse.pending.push_back(make(4-100));
+    reuse.advance(15,15,0);
+    require(reuse.slot_ids()[0]==4 && reuse.slot_ids()[1]==2,"latest vacancy first");
 }
