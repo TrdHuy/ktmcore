@@ -24,6 +24,8 @@ int main(int argc,char**) {
         if (argc>1) std::cout<<result.close_revival<<" "<<change.waiting()<<" "<<result.transfer<<" "
             <<(result.rejection?result.rejection->first:0)<<" "<<bool(result.error)<<" "
             <<actor.role.number(12)<<" "<<actor.peers.size()<<" "<<population.residents.size()<<"\n";
+        auto broken=change.receive(std::vector<std::uint8_t>{255},1,actor,population,trade,-1,schema);
+        require(broken.malformed && broken.close_revival && !broken.transfer,"malformed reply");
         if (id==1 && code==-1 && map==3)
             require(result.transfer && result.leave && result.leave->clear_stalls && actor.role.number(15)==3,"commit");
     }

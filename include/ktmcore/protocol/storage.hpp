@@ -22,6 +22,10 @@ struct StorageAddition {
                                std::int64_t db, bool worn, std::optional<StorageKey> key);
 [[nodiscard]] std::string transfer(std::int64_t role, Item item);
 [[nodiscard]] std::optional<StorageDelta> storage_delta(Item item, std::array<std::int32_t,8> fields);
+// PlayZone_Network.cs CMD_SPR_MOD_GOODS: a refused change carries a negative
+// state; -1000 and -3 are announced whether or not the item is known.
+enum class StorageRefusal { none, unequip_full, bag_full };
+[[nodiscard]] StorageRefusal storage_refusal(std::int32_t state);
 [[nodiscard]] std::optional<StorageAddition> storage_add(
     const serialization::Object& event, std::int64_t role, int site, bool exists);
 [[nodiscard]] std::optional<std::int64_t> storage_value(std::string_view text);

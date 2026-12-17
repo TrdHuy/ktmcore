@@ -28,6 +28,13 @@ int main(int argc,char**) {
     auto add=g.add(entry(1),true);
     require(add.hint && !add.bag && g.snapshot().changed && !g.snapshot().changed,"hint only");
     require(!g.add(entry(1),true).event && !g.delta(Bytes{1,2},true).event,"duplicate and truncated");
+    using ktmcore::protocol::StorageRefusal;
+    for (auto [state,expected]:{std::pair{-1000,StorageRefusal::unequip_full},{-3,StorageRefusal::bag_full},
+                                {-4,StorageRefusal::none},{-1,StorageRefusal::none}}) {
+        // The refusal does not depend on a known item (db 99 is unknown).
+        auto refused=g.delta(encode_direct(std::array<std::int32_t,8>{state,2,99,-1,0,0,0,0}),false);
+        require(refused.refusal==expected && !refused.event,"refused change");
+    }
     require(g.balance(764,"1:20") && g.silver==20 && !g.balance(764,"1:bad"),"silver");
     require(g.balance(762,"1:-1")==-1 && g.silver==20,"notice");
     Schema schema{{"items",{{"*row"},{{1,Value{List{}}}}}},{"row",{{"int"},{}}}};

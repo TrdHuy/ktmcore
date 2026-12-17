@@ -28,6 +28,10 @@ GoodsEvent Goods::add(serialization::Object entry,bool active) {
     return {std::move(event),false,active && !*site,hint};
 }
 GoodsEvent Goods::delta(std::span<const std::uint8_t> packet,bool active) {
+    if (auto parsed=serialization::decode_direct(packet,8)) {
+        if (auto refusal=protocol::storage_refusal(std::int32_t((*parsed)[0]));refusal!=protocol::StorageRefusal::none)
+            return {.refusal=refusal};
+    }
     auto event=storage.change(0,packet);
     bool bag=true;
     if (event) {

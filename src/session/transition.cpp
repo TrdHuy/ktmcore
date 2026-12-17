@@ -23,7 +23,7 @@ std::optional<Object> MapTransition::portal(int64_t role,int64_t gate,int64_t ma
 MapReply MapTransition::receive(std::span<const std::uint8_t> body,int64_t role,state::Character& actor,
         state::Population& population,protocol::Trade& trade,int64_t team,const serialization::Schema& schema) {
     auto message=serialization::decode_message(schema,"scmap_change",body,{1});
-    if (!message) return {};
+    if (!message) return {.close_revival=true,.malformed=true};
     state::Entity row(std::move(*message));
     if (row.number(1)!=role) return {};
     MapReply result;

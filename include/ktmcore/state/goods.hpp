@@ -4,6 +4,7 @@ namespace ktmcore::state {
 struct GoodsEvent {
     std::optional<StorageEvent> event={};
     bool reload=false,bag=false,hint=false;
+    protocol::StorageRefusal refusal=protocol::StorageRefusal::none;
 };
 struct WarehouseFlags { bool opening=false,changed=false; };
 class Goods {

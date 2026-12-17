@@ -27,6 +27,12 @@ std::string transfer(int64_t role, Item item) {
            to_string(1 - item.site) + ":" + to_string(item.count) + ":-1:";
 }
 
+StorageRefusal storage_refusal(std::int32_t state) {
+    if (state == -1000) return StorageRefusal::unequip_full;
+    if (state == -3) return StorageRefusal::bag_full;
+    return StorageRefusal::none;
+}
+
 std::optional<StorageDelta> storage_delta(Item item, std::array<std::int32_t,8> fields) {
     if (fields[0] < 0 || fields[2] != item.db) return {};
     const auto slot = item.slot, count = item.count;

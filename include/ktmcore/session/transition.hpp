@@ -4,7 +4,9 @@
 
 namespace ktmcore::session {
 struct MapReply {
-    bool close_revival=false,transfer=false;
+    // malformed: PlayZone_Network.cs closes the revival frame and announces
+    // that the map cannot change when the reply does not decode.
+    bool close_revival=false,transfer=false,malformed=false;
     std::optional<std::pair<std::int64_t,std::int64_t>> rejection;
     std::optional<std::int64_t> error;
     std::optional<Leave> leave;
