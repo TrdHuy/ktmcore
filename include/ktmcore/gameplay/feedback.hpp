@@ -27,6 +27,8 @@ class Hits {
 public:
     void clear();
     void queue(HitEvent event, Position point);
+    // Drop an actor's queued labels and its display interval.
+    void forget(ActorId id);
     const std::vector<Label>& advance(std::int64_t now, Position origin,
                                      std::optional<Position> hero = {},
                                      const ActorPoints& players = {}, const ActorPoints& monsters = {},

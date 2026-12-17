@@ -37,4 +37,14 @@ int main() {
     require(frame.tint == Color{1,1,1,.25f} && frame.sort_point({}).y < -70, "ground sort");
     e.terrain({0,0},.2,std::array<std::uint8_t,1>{3},1);
     require(e.alpha == .5f, "terrain bit");
+    Hits gone;
+    gone.queue({8,4,10,true,false,false,true},{});
+    gone.queue({9,4,11,true,false,false,true},{});
+    gone.advance(0,{},{},{},{{8,{}},{9,{}}});
+    gone.queue({8,4,12,true,false,false,true},{});
+    gone.forget(8);
+    std::array<ActorId,2> turns{8,9};
+    require(gone.advance(50,{},{},{},{{9,{}}},{},turns).size() == 2, "forget keeps flying labels");
+    gone.queue({8,4,13,true,false,false,true},{});
+    require(gone.advance(60,{},{},{},{{8,{}}},{},turns).size() == 3, "forget clears interval");
 }

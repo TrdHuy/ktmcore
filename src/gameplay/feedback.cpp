@@ -41,6 +41,12 @@ void Hits::queue(HitEvent event, Position point) {
     it->second.push_back(std::move(row));
 }
 
+void Hits::forget(ActorId id) {
+    pending_.erase(id);
+    last_.erase(id);
+    std::erase(order_,id);
+}
+
 const std::vector<Label>& Hits::advance(std::int64_t now, Position origin, std::optional<Position> hero,
                                         const ActorPoints& players, const ActorPoints& monsters,
                                         const ActorPoints& fallen, std::optional<std::span<const ActorId>> turns) {
