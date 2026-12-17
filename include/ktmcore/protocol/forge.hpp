@@ -31,6 +31,8 @@ public:
     void sent(std::int64_t recipe, std::int64_t profession);
     void clear();
     [[nodiscard]] CraftResult finish(std::string_view text);
+    // The recipe awaiting its result, or -1.
+    [[nodiscard]] std::int64_t recipe() const { return recipe_; }
 private:
     std::int64_t recipe_ = -1;
     std::int64_t profession_ = -1;

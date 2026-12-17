@@ -41,6 +41,9 @@ int main() {
     require(!job.finish("7:x:2").accepted && job.finish("7:1:2").progress->id == 4, "retained selection");
     require(job.finish("7:1:2").progress->id == 7, "unsolicited result");
     job.sent(7,4);
+    require(job.recipe() == 7 && !job.finish("7:bad:2").accepted && job.recipe() == 7, "malformed keeps the request");
+    require(job.finish("-1").accepted && job.recipe() == -1, "cancel clears");
+    job.sent(7,4);
     require(job.finish("-1").accepted && job.finish("7:1:2").progress->id == 7, "cancel");
     using namespace ktmcore::serialization;
     const Value sample{std::int64_t{5}};
