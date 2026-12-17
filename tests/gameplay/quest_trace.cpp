@@ -19,4 +19,8 @@ int main() {
     require(!t.watching(74,6), "other role");
     t.player = 7;
     require(t.watching(74,180000) && !t.watching(74,180001) && count == 3, "expiry");
+    require(t.role() == 7, "traced role");
+    QuestTrace off;
+    off.configure("?ktmMonsterTraceRole=0&ktmMonsterTraceRole=x");
+    require(off.role() == 0, "tracing off");
 }

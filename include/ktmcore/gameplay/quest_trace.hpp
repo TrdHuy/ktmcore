@@ -12,6 +12,8 @@ public:
     void configure(std::string_view search);
     std::string follow(int id, int map, Position hero, std::int64_t now);
     int watching(int map, std::int64_t now) const;
+    // The traced character from configure, or 0 when tracing is off.
+    int role() const { return role_; }
     std::string position_line(std::string_view stage, int id, int map, Position hero, std::int64_t now);
     std::string destination(int code, int map, Position point, std::int64_t now);
     std::string spawn(std::string_view stage, const Monster& row, int map, std::int64_t now);
