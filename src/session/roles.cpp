@@ -115,13 +115,13 @@ GateResult init_error(std::int64_t code, std::int64_t seconds) {
     }
 }
 
-void RoleGate::start(std::uint64_t now) { started_ = true; last_ = received_ = now; }
-void RoleGate::acknowledge(std::uint64_t now) { if (started_) received_ = now; }
+void RoleGate::start(std::int64_t now) { started_ = true; last_ = received_ = now; }
+void RoleGate::acknowledge(std::int64_t now) { if (started_) received_ = now; }
 
-GateAction RoleGate::check(std::uint64_t now) {
-    if (!started_ || now < last_ || now-last_ < 120000) return GateAction::none;
+GateAction RoleGate::check(std::int64_t now) {
+    if (!started_ || now-last_ < 120000) return GateAction::none;
     last_ = now;
-    return now >= received_ && now-received_ >= 121000 ? GateAction::close : GateAction::ping;
+    return now-received_ >= 121000 ? GateAction::close : GateAction::ping;
 }
 
 Release::Release(int version, string_view revision) : version_(version) {

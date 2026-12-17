@@ -31,6 +31,11 @@ int main(int argc, char**) {
         if (argc>1) std::cout << static_cast<int>(state) << '\n';
         if (now==240010) gate.acknowledge(now);
     }
+    RoleGate early;
+    early.start(-120000+500);
+    require(early.check(500) == GateAction::ping, "start before zero");
+    early.acknowledge(600);
+    require(early.check(120499) == GateAction::none && early.check(120500) == GateAction::ping, "next period");
     for (auto revision : {"v123","-1","v2147483647","v2147483648","junk","v00000000099"}) {
         Release release(1,revision);
         release.receive("1:2");

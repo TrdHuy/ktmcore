@@ -39,14 +39,16 @@ struct GateResult { GateError error; std::int64_t minutes = 0; };
 [[nodiscard]] GateResult init_error(std::int64_t code, std::int64_t seconds);
 
 enum class GateAction { none, ping, close };
+// Times are signed milliseconds, as in the client, so a start before the
+// clock's zero still counts whole periods.
 class RoleGate {
 public:
-    void start(std::uint64_t now);
-    void acknowledge(std::uint64_t now);
-    [[nodiscard]] GateAction check(std::uint64_t now);
+    void start(std::int64_t now);
+    void acknowledge(std::int64_t now);
+    [[nodiscard]] GateAction check(std::int64_t now);
 private:
     bool started_ = false;
-    std::uint64_t last_ = 0, received_ = 0;
+    std::int64_t last_ = 0, received_ = 0;
 };
 class Release {
 public:
