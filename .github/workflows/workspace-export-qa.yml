@@ -1,0 +1,29 @@
+name: Temporary source export for ChatGPT workspace QA
+
+on:
+  push:
+    branches:
+      - qa/workspace-export-20261218
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive pinned source and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p export
+          git archive --format=tar HEAD | gzip -n > export/ktmcore-source.tar.gz
+          git rev-parse HEAD > export/COMMIT_SHA
+          (cd export && sha256sum ktmcore-source.tar.gz > SHA256SUMS)
+          ls -lh export/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ktmcore-source-workspace-qa
+          path: export/
+          retention-days: 7
