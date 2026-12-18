@@ -8,6 +8,9 @@ struct Server {
     std::string name;
     int64_t status;
     std::string message;
+    // Address published by the directory. Only used when direct access is on.
+    std::string host={};
+    int64_t port=0;
 };
 struct Group {
     std::size_t first; // One-based ordinal or zero for recommendations.
@@ -17,25 +20,31 @@ enum class SelectionError { none, unknown, maintenance, unavailable };
 struct Selection {
     SelectionError error;
     int port;
+    std::string host={}; // Empty keeps the configured game host.
 };
 class Directory {
-    std::map<int64_t,int64_t> statuses;
+    struct Entry { int64_t status; std::string host; int64_t port; };
+    std::map<int64_t,Entry> entries;
 public:
     std::vector<Group> groups;
     int64_t last=-1;
     void load(const std::vector<Server>& rows,const std::vector<Server>& recommended,int64_t recent);
-    [[nodiscard]] Selection select(int64_t id,double forwarded_port) const;
+    [[nodiscard]] Selection select(int64_t id,double forwarded_port,bool direct=false) const;
 };
 struct Visit {
     std::string user;
     std::string recent;
     bool send;
 };
+// Host name, IPv4 or bracketed IPv6 without port, path or credentials.
+[[nodiscard]] bool valid_host(std::string_view);
 // Storage and digest functions stay on the host.
 [[nodiscard]] Visit visit(std::string user,int64_t server,std::string previous,int64_t legacy,bool sent);
 struct Routes {
     double home;
     std::map<std::string,double> forwards;
+    // Follow published addresses. A configured forward still wins.
+    bool direct=false;
 };
 class ServerSwitch {
     std::string endpoint;
@@ -47,6 +56,8 @@ public:
     [[nodiscard]] bool allows(std::int64_t role) const { return endpoint.empty() || role==destination_role; }
     [[nodiscard]] const std::string& suffix() const { return value; }
     [[nodiscard]] int local_port(const Routes&) const;
+    // Published host for a direct transfer. Empty keeps the current game host.
+    [[nodiscard]] std::string host(const Routes&) const;
     // Caller decompresses first. An empty body means return home, never a decompression error.
     bool receive(const serialization::Bytes& raw,int64_t role,const Routes&);
     bool go_home();

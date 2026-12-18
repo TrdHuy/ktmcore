@@ -46,4 +46,33 @@ int main(int argc,char**) {
         state.pending=false;
         require(!state.receive({},2,routes),"already home");
     }
+
+    // Direct access: published addresses work, a forward still wins.
+    Directory open;
+    open.load({{1,"",4,"","10.1.2.3",8111},{2,"",4,"","game.example-1.net",443},{3,"",4,"","[fd00::1]",5},
+               {4,"",1,"","10.1.2.3",8111},{5,"",4,"","bad host",8111},{6,"",4,"","10.1.2.3",0},
+               {7,"",4,"","10.1.2.300",8111},{8,"",4,"","",8111}},{{1,"",4,"","other",1}},0);
+    require(open.select(1,0).error==SelectionError::unavailable,"direct is opt-in");
+    auto picked=open.select(1,0,true);
+    require(picked.port==8111 && picked.host=="10.1.2.3","direct address");
+    picked=open.select(1,4000,true);
+    require(picked.port==4000 && picked.host.empty(),"forward wins");
+    require(open.select(2,0,true).host=="game.example-1.net" && open.select(3,0,true).host=="[fd00::1]","names");
+    require(open.select(4,0,true).error==SelectionError::maintenance,"maintenance");
+    for (int id:{5,6,7,8}) require(open.select(id,0,true).error==SelectionError::unavailable,"invalid address");
+    for (auto bad:{"","-a","a-","a..b","a:1","u@h","a/b","[]","[a","[12]","1.2.3"}) require(!valid_host(bad),bad);
+
+    const std::string address="10.1.2.3";
+    Bytes raw{16,2,24,3,56,4,66,static_cast<uint8_t>(address.size())};
+    raw.insert(raw.end(),address.begin(),address.end());
+    raw.insert(raw.end(),{72,0xaf,0x3f});
+    Routes direct{7000,{},true};
+    ServerSwitch state;
+    require(!state.receive(raw,2,Routes{7000,{}}),"transfer is opt-in");
+    require(state.host(direct).empty() && state.receive(raw,2,direct),"direct transfer");
+    require(state.local_port(direct)==8111 && state.host(direct)=="10.1.2.3","transfer address");
+    direct.forwards["10.1.2.3:8111"]=3000;
+    require(state.local_port(direct)==3000 && state.host(direct).empty(),"transfer forward wins");
+    require(state.local_port(Routes{7000,{}})==0 && state.host(Routes{7000,{}}).empty(),"revoked");
+    require(state.go_home() && state.host(direct).empty() && state.local_port(direct)==7000,"home");
 }

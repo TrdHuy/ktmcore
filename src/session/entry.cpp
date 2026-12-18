@@ -9,13 +9,14 @@ namespace {
 Frame request(int cmd,std::string text) {return {cmd,Bytes(text.begin(),text.end())};}
 std::int64_t ticks(std::int64_t ms) {return std::int64_t(std::uint64_t(ms)*10000);}
 } // namespace
-std::optional<Frame> Entry::start(Receiver& receiver,int role,std::string_view user,std::string_view device) {
+std::optional<Frame> Entry::start(Receiver& receiver,int role,std::string_view user,std::string_view device,
+                                  std::string_view identifier) {
     *this=Entry{};
     if (role<=0) return {};
     id=role;
     receiver.world.entering();
     stage=Stage::role;
-    return request(104,std::string(user)+":"+std::to_string(id)+":GodotQA:"+std::string(device));
+    return request(104,std::string(user)+":"+std::to_string(id)+":"+std::string(identifier)+":"+std::string(device));
 }
 std::optional<Frame> Entry::role_reply(Receiver& receiver,const Bytes& bytes,const Schema& schema,std::int64_t ms) {
     if (stage!=Stage::role) return {};

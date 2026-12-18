@@ -13,6 +13,10 @@ int forwarded(const Routes& routes,const std::string& endpoint) {
     auto it=routes.forwards.find(endpoint);
     return it==routes.forwards.end()?0:port(it->second);
 }
+int published(const std::string& endpoint) {
+    auto value=parse_integer(std::string_view(endpoint).substr(endpoint.rfind(':')+1));
+    return value ? port(static_cast<double>(*value)) : 0;
+}
 bool ipv4(std::string_view address) {
     if (address.size()<7 || address.size()>15) return false;
     auto parts=split_fields(address,'.');
@@ -25,14 +29,34 @@ bool ipv4(std::string_view address) {
 }
 } // namespace
 
+bool valid_host(std::string_view host) {
+    if (host.empty() || host.size()>253) return false;
+    if (host.front()=='[') {
+        if (host.back()!=']' || host.size()<4) return false;
+        auto inner=host.substr(1,host.size()-2);
+        return std::count(inner.begin(),inner.end(),':')>=2 &&
+               inner.find_first_not_of("0123456789abcdefABCDEF:.")==inner.npos;
+    }
+    bool digits=true;
+    for (auto label:split_fields(host,'.')) {
+        if (label.empty() || label.size()>63 || label.front()=='-' || label.back()=='-') return false;
+        for (char c:label) {
+            const bool number=c>='0' && c<='9';
+            digits=digits && number;
+            if (!number && !(c>='a' && c<='z') && !(c>='A' && c<='Z') && c!='-') return false;
+        }
+    }
+    return !digits || ipv4(host);
+}
+
 void Directory::load(const std::vector<Server>& rows,const std::vector<Server>& recommended,int64_t recent) {
     groups.clear();
-    statuses.clear();
+    entries.clear();
     last=-1;
     if (recommended.empty()) return;
-    for (const auto& row:rows) statuses.emplace(row.id,row.status);
-    if (statuses.contains(recent)) last=recent;
-    for (const auto& row:recommended) statuses.emplace(row.id,row.status);
+    for (const auto& row:rows) entries.emplace(row.id,Entry{row.status,row.host,row.port});
+    if (entries.contains(recent)) last=recent;
+    for (const auto& row:recommended) entries.emplace(row.id,Entry{row.status,row.host,row.port});
     groups.push_back({0,recommended});
     for (auto end=rows.size();end>0;) {
         auto start=(end-1)/10*10;
@@ -40,11 +64,15 @@ void Directory::load(const std::vector<Server>& rows,const std::vector<Server>& 
         end=start;
     }
 }
-Selection Directory::select(int64_t id,double forwarded_port) const {
-    auto it=statuses.find(id);
-    if (it==statuses.end()) return {SelectionError::unknown,0};
-    if (it->second==1) return {SelectionError::maintenance,0};
+Selection Directory::select(int64_t id,double forwarded_port,bool direct) const {
+    auto it=entries.find(id);
+    if (it==entries.end()) return {SelectionError::unknown,0};
+    if (it->second.status==1) return {SelectionError::maintenance,0};
     auto n=port(forwarded_port);
+    if (!n && direct && valid_host(it->second.host)) {
+        n=port(static_cast<double>(it->second.port));
+        if (n) return {SelectionError::none,n,it->second.host};
+    }
     return {n ? SelectionError::none : SelectionError::unavailable,n};
 }
 
@@ -62,7 +90,13 @@ Visit visit(std::string user,int64_t server,std::string previous,int64_t legacy,
 }
 
 int ServerSwitch::local_port(const Routes& routes) const {
-    return endpoint.empty() ? port(routes.home) : forwarded(routes,endpoint);
+    if (endpoint.empty()) return port(routes.home);
+    auto n=forwarded(routes,endpoint);
+    return n || !routes.direct ? n : published(endpoint);
+}
+std::string ServerSwitch::host(const Routes& routes) const {
+    if (endpoint.empty() || !routes.direct || forwarded(routes,endpoint)) return {};
+    return endpoint.substr(0,endpoint.rfind(':'));
 }
 bool ServerSwitch::go_home() {
     if (endpoint.empty()) return false;
@@ -88,7 +122,7 @@ bool ServerSwitch::receive(const serialization::Bytes& raw,int64_t role,const Ro
     std::string host(address->begin(),address->end());
     if (!ipv4(host)) return false;
     auto key=host+":"+std::to_string(*n);
-    if (!forwarded(routes,key)) return false;
+    if (!routes.direct && !forwarded(routes,key)) return false;
     endpoint=std::move(key);
     destination_role=role;
     value=std::to_string(role)+":"+std::to_string(*server)+":"+std::to_string(*game)+":"+

@@ -15,7 +15,7 @@ std::vector<Server> summaries(const Object& data,int tag) {
     auto list=value?std::get_if<List>(&value->data):nullptr;
     if (list) for (auto& entry:*list) if (auto row=std::get_if<Object>(&entry.data)) {
         state::Entity e(*row);
-        out.push_back({e.number(2),e.text(5),e.number(7),e.text(13)});
+        out.push_back({e.number(2),e.text(5),e.number(7),e.text(13),e.text(8),e.number(9)});
     }
     return out;
 }

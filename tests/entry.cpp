@@ -11,10 +11,10 @@ int main(int argc,char**) {
         Receiver r;
         Entry entry;
         auto rejected=encode_message(*schema,"role_data",{{1,{int64_t{-40}}}});
-        require(rejected && entry.start(r,1,"account","test"),"entry");
+        require(rejected && entry.start(r,1,"account","test","client"),"entry");
         require(!entry.role_reply(r,*rejected,*schema,0) && entry.error().error==GateError::wait,"wait gate");
         require(!entry.play() && !entry.synchronized(r,"1",10),"no late sync");
-        require(bool(entry.start(r,1,"account","test")),"retry");
+        require(bool(entry.start(r,1,"account","test","client")),"retry");
         r.inflate=[](auto,size_t limit)->std::optional<Bytes>{
             require(limit==4194304,"bounded handoff");
             return Bytes{8,1,18,1,65,96,3,104,4,112,5};
@@ -30,9 +30,9 @@ int main(int argc,char**) {
     for (int mode=0;mode<6;++mode) for (int scenario=0;scenario<7;++scenario) {
         Receiver r;
         Entry flow;
-        require(!flow.start(r,0,"account","test"),"invalid role");
-        auto request=flow.start(r,1,"account","test");
-        require(request && request->command==104 && std::string(request->body.begin(),request->body.end())=="account:1:GodotQA:test","role request");
+        require(!flow.start(r,0,"account","test","client"),"invalid role");
+        auto request=flow.start(r,1,"account","test","client");
+        require(request && request->command==104 && std::string(request->body.begin(),request->body.end())=="account:1:client:test","role request");
         Bytes data{8,uint8_t(mode==1?2:1),18,1,65,96,uint8_t(mode==2?0:3),104,4,112,5};
         if (mode==3) data.clear();
         if (mode==4) data={8,1};

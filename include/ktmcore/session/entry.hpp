@@ -12,7 +12,7 @@ class Entry {
 public:
     [[nodiscard]] GateResult error() const { return rejection; }
     [[nodiscard]] std::optional<serialization::Frame> start(Receiver&,int role,std::string_view user,
-                                                            std::string_view device);
+                                                            std::string_view device,std::string_view identifier);
     [[nodiscard]] std::optional<serialization::Frame> role_reply(Receiver&,const serialization::Bytes&,
                                                                  const serialization::Schema&,std::int64_t protocol_ms);
     [[nodiscard]] bool synchronized(Receiver&,std::string_view reply,std::int64_t protocol_ms);
