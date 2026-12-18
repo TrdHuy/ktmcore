@@ -53,7 +53,30 @@ std::optional<Value> read_scalar(Kind type, const ProtoField& field) {
     return std::nullopt;
 }
 
+// Script hosts pass any numeric type for a numeric field. Integers truncate
+// toward zero, and omission looks at the value before that.
+std::optional<Value> numeric(Kind type, const Value& value) {
+    const auto* n = std::get_if<std::int64_t>(&value.data);
+    const auto* b = std::get_if<bool>(&value.data);
+    const auto* d = std::get_if<double>(&value.data);
+    if (type == "float" || type == "double") {
+        if (n) return Value{static_cast<double>(*n)};
+        if (b) return Value{*b ? 1.0 : 0.0};
+    } else if (type == "int" || type == "long" || type == "short" || type == "uint") {
+        if (b) return Value{std::int64_t{*b}};
+        if (d && *d >= -0x1p63 && *d < 0x1p63) return Value{static_cast<std::int64_t>(*d)};
+    } else if (type == "bool") {
+        if (n) return Value{*n != 0};
+        if (d) return Value{*d != 0};
+    }
+    return std::nullopt;
+}
+
 bool write_scalar(Bytes& out, std::uint32_t number, Kind type, const Value& value, bool required) {
+    if (auto converted = numeric(type, value)) {
+        const auto* d = std::get_if<double>(&value.data);
+        return write_scalar(out, number, type, *converted, required || (d && *d != 0));
+    }
     if (auto n = std::get_if<std::int64_t>(&value.data)) {
         if (type == "date") {
             auto pair = split_ticks(*n);

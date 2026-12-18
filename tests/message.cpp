@@ -20,6 +20,12 @@ void scalar_messages() {
     require(!decode_message(schema, "unknown", wire), "unknown message");
     require(!decode_message(schema, "sample", Bytes{10,0}), "wire type mismatch");
     require(!decode_message(schema, "sample", Bytes{42,2,16,15}), "invalid special date");
+    const Object loose{{1, Value{5.9}}, {2, Value{std::string{"abc"}}}, {4, Value{std::int64_t{3}}},
+                       {5, Value{std::int64_t{621355968000000000}}}};
+    require(encode_message(schema, "sample", loose) == wire, "numbers convert to the field type");
+    require(encode_message(schema, "sample", {{1, Value{-0.5}}}) == Bytes{8,0}, "a fraction is not omitted");
+    require(encode_message(schema, "sample", {{1, Value{0.0}}}) == Bytes{}, "zero is omitted");
+    require(!encode_message(schema, "sample", {{1, Value{1e30}}}), "number outside the field range");
 }
 
 void nested_collections() {
