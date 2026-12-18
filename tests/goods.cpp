@@ -28,6 +28,19 @@ int main(int argc,char**) {
     auto add=g.add(entry(1),true);
     require(add.hint && !add.bag && g.snapshot().changed && !g.snapshot().changed,"hint only");
     require(!g.add(entry(1),true).event && !g.delta(Bytes{1,2},true).event,"duplicate and truncated");
+    // Storing an item: 174 clears the bag row, then 130 adds it at site 1.
+    for (int from:{0,1}) {
+        Goods store;
+        require(!store.moved("1:2",true).event,"no role yet");
+        store.bind(1,{});
+        store.add(entry(from),true);
+        store.snapshot();
+        for (auto bad:{"","1","1:3","1:x","1:2:3"}) require(!store.moved(bad,true).event,"unknown row");
+        auto gone=store.moved("1:2",true);
+        require(gone.event && gone.event->amount==0 && gone.bag==(from==0) && !gone.hint,"moved event");
+        require(store.storage.rows(from).empty() && store.snapshot().changed==(from==1),"moved row");
+        require(store.add(entry(1-from),true).event && store.storage.rows(1-from).size()==1,"added at the new site");
+    }
     using ktmcore::protocol::StorageRefusal;
     for (auto [state,expected]:{std::pair{-1000,StorageRefusal::unequip_full},{-3,StorageRefusal::bag_full},
                                 {-4,StorageRefusal::none},{-1,StorageRefusal::none}}) {

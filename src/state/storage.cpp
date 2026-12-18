@@ -33,6 +33,19 @@ bool Storage::move_to_warehouse(std::int64_t db) {
     return true;
 }
 
+std::optional<std::pair<int,Object>> Storage::remove(std::int64_t db) {
+    for (int site : {0,1}) {
+        auto& rows=sites_[site];
+        auto it=locate(rows,db);
+        if (it==rows.end()) continue;
+        auto row=std::move(*it);
+        rows.erase(it);
+        write(row,9,Value{std::int64_t{0}});
+        return {{site,std::move(row)}};
+    }
+    return {};
+}
+
 bool Storage::replace(int site, Rows rows) {
     if (!valid(site)) return false;
     sites_[site] = std::move(rows);

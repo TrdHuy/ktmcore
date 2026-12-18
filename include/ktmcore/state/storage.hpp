@@ -19,6 +19,8 @@ public:
                             const serialization::Schema& schema, std::string_view layout = "items");
     bool update_bag(std::int64_t db,serialization::Object properties);
     bool move_to_warehouse(std::int64_t db);
+    // The row leaves the bag, or the warehouse when the bag does not hold it.
+    [[nodiscard]] std::optional<std::pair<int,serialization::Object>> remove(std::int64_t db);
     [[nodiscard]] bool replace(int site, Rows rows);
     [[nodiscard]] std::span<const serialization::Object> rows(int site) const;
     [[nodiscard]] std::optional<StorageEvent> add(

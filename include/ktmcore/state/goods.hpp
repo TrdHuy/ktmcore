@@ -18,6 +18,8 @@ public:
     void bind(std::int64_t id,Storage::Rows bag);
     GoodsEvent add(serialization::Object entry,bool active);
     GoodsEvent delta(std::span<const std::uint8_t>,bool active);
+    // Command 174, sent before the same item is added at its new site.
+    GoodsEvent moved(std::string_view text,bool active);
     GoodsEvent reload(int command,std::span<const std::uint8_t>,const serialization::Schema&,bool active);
     std::optional<std::int64_t> balance(int command,std::string_view text);
     WarehouseFlags snapshot();

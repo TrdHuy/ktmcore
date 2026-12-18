@@ -48,6 +48,14 @@ GoodsEvent Goods::delta(std::span<const std::uint8_t> packet,bool active) {
     bool hint=active && event->amount>0;
     return {std::move(event),false,active && bag,hint};
 }
+GoodsEvent Goods::moved(std::string_view text,bool active) {
+    auto db=protocol::storage_value(text);
+    auto gone=db && actor ? storage.remove(*db) : std::nullopt;
+    if (!gone) return {};
+    auto& [site,row]=*gone;
+    if (site) flags.changed=true;
+    return {StorageEvent{std::move(row),0,{},0},false,active && !site,false};
+}
 GoodsEvent Goods::reload(int command,std::span<const std::uint8_t> data,const serialization::Schema& schema,bool active) {
     bool bag=command==237;
     if (bag ? !actor : command!=206 && command!=244) return {};
