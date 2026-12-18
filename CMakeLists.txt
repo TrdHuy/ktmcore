@@ -10,3 +10,12 @@ set_target_properties(ktmcore PROPERTIES
     CXX_EXTENSIONS OFF
     POSITION_INDEPENDENT_CODE ON
 )
+
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    include(CTest)
+    if(BUILD_TESTING)
+        add_executable(ktmcore_api_test tests/api_version.cpp)
+        target_link_libraries(ktmcore_api_test PRIVATE ktmcore::ktmcore)
+        add_test(NAME api_version COMMAND ktmcore_api_test)
+    endif()
+endif()

@@ -1,7 +1,7 @@
 # ktmcore
 
-A shared C++20 core for the Kiếm Thế client and bot. This scaffold builds an
-empty static library with no engine or third-party dependencies.
+A shared C++20 core for the Kiếm Thế client and bot. It builds a
+static library with no engine or third-party dependencies.
 
 ## Architecture
 
@@ -38,3 +38,8 @@ library by adding its source directory and using the namespaced target.
 add_subdirectory(path/to/ktmcore)
 target_link_libraries(my_app PRIVATE ktmcore::ktmcore)
 ```
+
+Run `ctest --test-dir build --output-on-failure` after a standalone build
+(CMake 3.20+ or run `ctest` inside `build`). Consumers can include
+`<ktmcore/version.hpp>` and call `ktmcore::api_version()`. The linked library
+returns 1 for this API. Increment it on incompatible changes to the public API.
