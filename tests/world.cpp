@@ -47,6 +47,10 @@ int main(int argc,char**) {
     require(w.receive({45000,{8,9,18,2,16,4}},schema,true).handled && role.number(49)==9,"skills list");
     require(w.receive({50009,{10,2,24,5}},schema,true).marks.size()==1,"mark list");
     require(w.receive({237,{10,2,8,9}},schema,true).goods.reload && w.goods.storage.rows(0).size()==1,"bag list");
+    auto fell=w.receive({183,text("2")},schema,true);
+    require(fell.handled && fell.peer_health && fell.peer_health->second==0 && !fell.close_revival,"peer death");
+    auto moved=w.receive({174,text("1:9")},schema,true);
+    require(moved.handled && moved.goods.bag && w.goods.storage.rows(0).empty(),"item moved away");
     require(!w.receive({999,{}},schema,true).handled,"unknown");
     require(w.receive({166,{8}},schema,true).handled && role.number(16)==0,"malformed");
 }

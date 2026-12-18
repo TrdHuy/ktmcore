@@ -37,6 +37,14 @@ int main(int argc,char**) {
     require(c.apply(50003,update) && c.role.number(4)==3 && c.role.text(31)=="-1_0","school");
     require(c.apply(166,update) && c.role.number(18)==5,"life");
     require(!c.relocate("1:4:-1:3") && c.relocate("2:4:5:6") && c.peers.at(2)->number(14)==5,"relocate");
+    c.bots[7]=std::make_shared<Entity>();
+    c.bots[7]->set(16,9);
+    c.peers.at(2)->set(16,9);
+    c.role.set(16,9);
+    for (auto bad:{"","0","-2","2:1","x","2147483648"}) require(!c.fall(bad),"fall id");
+    require(c.fall("99")==99 && c.role.number(16)==9,"unknown actor");
+    for (auto id:{"1","2","7"}) require(c.fall(id).has_value(),"fall");
+    require(!c.role.number(16) && !c.peers.at(2)->number(16) && !c.bots.at(7)->number(16),"fallen");
     Population pop;
     auto monster=std::make_shared<Entity>();
     monster->set(1,3);

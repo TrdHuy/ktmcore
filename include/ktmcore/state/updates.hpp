@@ -15,6 +15,9 @@ struct Character {
     Changes text(int command,std::string_view,const std::set<int64_t>& catalog={});
     bool apply(int command,const serialization::Object&,const Records& monsters={});
     [[nodiscard]] std::optional<Relocation> relocate(std::string_view);
+    // Command 183: zero health for the role, a player or a bot. The host passes
+    // the id to monster_health for the rest.
+    [[nodiscard]] std::optional<std::int64_t> fall(std::string_view);
     Refresh refresh(const serialization::Object&,Population&);
     Entity* actor(int64_t id);
 };

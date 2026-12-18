@@ -190,6 +190,14 @@ Refresh Character::refresh(const Object& fields,Population& population) {
     }
     return Refresh::none;
 }
+std::optional<int64_t> Character::fall(std::string_view text) {
+    auto id=parse(text);
+    if (!id || *id<=0) return {};
+    Entity* who=role.number(1)==*id ? &role : lookup(peers,*id);
+    if (!who) who=lookup(bots,*id);
+    if (who) who->set(16,0);
+    return id;
+}
 bool monster_health(Population& population,int64_t id,int64_t hp,int64_t limit) {
     auto row=lookup(population.monsters,id);
     if (!row || (row->number(9)==hp && (limit<0 || row->number(10)==limit))) return false;

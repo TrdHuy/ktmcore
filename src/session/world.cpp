@@ -142,6 +142,7 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
     case 130:
         if (auto row=decode("add_goods_data",{1,3})) out.goods=goods.add(std::move(*row),active);
         break;
+    case 174: out.goods=goods.moved(text(),active); break;
     case 131:
         out.goods=goods.delta(body,active);
         break;
@@ -180,6 +181,13 @@ WorldEvent World::receive(const Frame& frame,const Schema& schema,bool active,st
                 Entity e(std::move(*row));
                 out.peer_health={{e.number(1),e.number(5)}};
             }
+        }
+        break;
+    case 183:
+        if (auto target=character.fall(text())) {
+            if (monster_health(population,*target,0)) population.changed=true;
+            if (character.bots.contains(*target) || character.peers.contains(*target))
+                out.peer_health={{*target,0}};
         }
         break;
     case 166:
