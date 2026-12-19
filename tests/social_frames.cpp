@@ -35,4 +35,12 @@ int main(int argc,char**) {
     }
     require(me==1 && world.duel.take_attackers()==std::vector<int64_t>{2},"attack events");
     require(world.team.id()==4 && world.team.leader()==1,"listing independent");
+    // Server starts AutoID at -1, so the first created party is ID 0.
+    auto zero=world.receive(text(50017,"0"),schema,true);
+    require(zero.handled && world.team.id()==0 && world.team.leader()==me &&
+            world.team.members().contains(me),"zero is a real party and retains leader roster");
+    (void)world.receive(text(50017,"-1"),schema,true);
+    require(world.team.id()==0,"negative creation response must not erase party");
+    (void)world.receive(text(50025,""),schema,true);
+    require(world.team.id()==-1 && !world.team.members().contains(me),"-1 is no party");
 }

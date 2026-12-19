@@ -83,7 +83,7 @@ void World::social(const Frame& frame,const Schema& schema,bool active,WorldEven
             for (auto& row:team.members().rows) if (character.peers.contains(row.id))
                 character.peers.at(row.id)->set(35,team.leader());
         }
-        if (cmd==50017 && team.id()>0 && team.leader()==me && !role.fields.empty())
+        if (cmd==50017 && team.id()>=0 && team.leader()==me && !role.fields.empty())
             team.local({me,role.text(2),role.number(5),role.number(12),role.number(13),role.number(14),
                         role.number(16),role.number(17),role.number(24),role.number(4)});
     } else if (cmd==50023) {

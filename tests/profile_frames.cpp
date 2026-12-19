@@ -31,7 +31,10 @@ int main(int argc,char**) {
     for (auto val:{"1:2:3","1:4:x","2:3:4","3:4:5","4:5:6","5:6:7"}) text(151,val);
     for (auto val:{"1:9","1:8:7","4:3"}) text(152,val);
     require(mob->number(12)==5 && bot->number(51)==6 && peer->number(51)==4,"camp targets");
-    for (auto val:{"1:2","-1:0","x:5","1:2:3"}) text(516,val);
+    require(text(516,"1:1").allocated==true,"matching allocation acknowledgement");
+    require(text(516,"-1:1").allocated==false,"matching allocation rejection");
+    for (auto val:{"1:2","-1:0","x:5","1:2:3","2:1","0:1"})
+        require(!text(516,val).allocated.has_value(),"foreign or malformed allocation response");
     for (int cmd:{111,50065,50066,50099,50076,50001,159,50060,50010}) {
         check(cmd,{});
         check(cmd,{255});
