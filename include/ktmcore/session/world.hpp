@@ -67,6 +67,8 @@ struct WorldEvent {
     protocol::TradeEvent trade;
     protocol::StallReply stall;
     bool top_up=false;
+    struct ShopPurchase { std::int64_t status,remaining,offer; };
+    std::optional<ShopPurchase> shop_purchase;
     protocol::GuildRequest query;
     std::optional<protocol::InvitationData> invitation;
     bool unavailable=false;

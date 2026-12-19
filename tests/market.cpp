@@ -26,5 +26,11 @@ int main(int argc,char**) {
             <<w.character.peers[2]->text(33)<<" "<<w.stalls.title()<<" "<<w.character.role.number(41)<<" "
             <<bool(shop)<<" "<<e.top_up<<"\n";
     }
+    auto purchase=w.receive(text(128,"0:99:821"),schema,true);
+    require(purchase.shop_purchase&&purchase.shop_purchase->status==0&&purchase.shop_purchase->offer==821&&
+            purchase.shop_purchase->remaining==99,"normal shop purchase receipt");
+    require(w.character.role.number(41)==6,"receipt is not wallet mutation");
+    for(auto invalid:{"2:1:821","0:-1:821","0:1:0","0:1:821:x","0:bad:821"})
+        require(!w.receive(text(128,invalid),schema,true).shop_purchase,"malformed purchase receipt");
     require(w.character.role.number(41)==6 && w.character.peers.at(2)->text(33)=="stall","sale and title");
 }
