@@ -17,7 +17,10 @@ void World::profile(const Frame& frame,const Schema& schema,ProfileUpdate& out) 
         auto id=parse_integer(fields[0]),value=parse_integer(fields[1]);
         if (!id || !value) return;
         if (cmd==516) {
-            out.allocated=*id!=-1;
+            // GameServer replies status:roleID. A foreign or malformed
+            // receipt must not acknowledge this role's mutation.
+            if (*value!=character.role.number(1)||*value<=0||(*id!=1&&*id!=-1)) return;
+            out.allocated=*id==1;
             return;
         }
         auto actor=character.actor(*id);

@@ -66,10 +66,11 @@ std::optional<PeerChange> Team::text(TeamText action, std::string_view payload, 
     if (!first && action != TeamText::leave) return {};
     switch (action) {
     case TeamText::invite:
-        if (parts.size() != 3 || !parse_integer(parts[1])) return {};
+        if (*first < 0 || parts.size() != 3 || !parse_integer(parts[1]) || *parse_integer(parts[1]) <= 0) return {};
         invitations_.push_back({*first,*parse_integer(parts[1]),std::string(parts[2]),++serial_});
         break;
     case TeamText::create:
+        if (*first < 0 || parts.size() != 1) return {};
         reset_group();
         id_ = *first;
         leader_ = me;

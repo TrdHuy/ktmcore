@@ -16,6 +16,13 @@ int main(int argc,char**) {
             pop.receive(147,Bytes{16,2,40,5},1,schema,{5}),"drop catalog");
     require(pop.receive(408,Bytes{8,3,16,4},1,schema,{}) &&
             pop.receive(408,Bytes{8,3,16,5},1,schema,{}) && pop.residents.at(3)->number(2)==4,"npc duplicate");
+    // NPC 0 is the first actor allocated by the server, and ProtoBuf omits
+    // its default tag 1. A positive, present template ID still identifies it.
+    require(pop.receive(408,Bytes{16,6},1,schema,{}) &&
+            pop.residents.contains(0) && pop.residents.at(0)->number(2)==6,"NPC zero actor");
+    require(!pop.receive(408,Bytes{},1,schema,{}) && !pop.receive(408,Bytes{16,0},1,schema,{}),"missing/invalid template");
+    pop.remove(409,"0:1",1);
+    require(!pop.residents.contains(0),"NPC zero removal");
     pop.clear();
     pop.watch=401;
     pop.add(122,make(1));

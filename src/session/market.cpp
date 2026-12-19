@@ -1,5 +1,6 @@
 #include <ktmcore/session/world.hpp>
 #include "../protocol/fields.hpp"
+#include "../text.hpp"
 
 namespace ktmcore::session {
 using namespace serialization;
@@ -28,9 +29,19 @@ void World::market(const Frame& f,const Schema& schema,WorldEvent& out) {
     auto me=role.number(1);
     auto text=[&] { return std::string(f.body.begin(),f.body.end()); };
     switch (f.command) {
-    case 128:
-        shop.recovered(text());
+    case 128: {
+        // GameServer ProcessSpriteNPCBuyCmd: status:CountLess:shopOfferId.
+        // A normal purchase (0) differs from a buyback (1). Preserve the
+        // correlated terminal receipt without mutating the wallet from it.
+        const auto raw=text();auto parts=split_fields(raw);
+        if(parts.size()==3){
+            auto status=parse_integer(parts[0]),remaining=parse_integer(parts[1]),id=parse_integer(parts[2]);
+            if(status&&remaining&&id&&(*status==-1||*status==0||*status==1)&&*remaining>=0&&*id>0)
+                out.shop_purchase=WorldEvent::ShopPurchase{*status,*remaining,*id};
+        }
+        shop.recovered(raw);
         break;
+    }
     case 129:
         if (auto row=decode_message(schema,"g2_c_player_sell_item_to_npcshop",f.body)) {
             if (auto silver=get<int64_t>(*row,3)) role.set(41,*silver);

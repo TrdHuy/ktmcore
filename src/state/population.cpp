@@ -205,7 +205,9 @@ bool Population::receive(int command,std::span<const std::uint8_t> bytes,int64_t
         case 147: fields=decode_message(schema,"new_goods_pack_data",bytes,{2,5}); break;
         case 50039: fields=decode_message(schema,"grow_point_object",bytes,{1,2}); break;
         case 50050: fields=decode_message(schema,"dynamic_area",bytes,{1,4}); break;
-        case 408: fields=decode_message(schema,"npcrole",bytes,{1,2}); break;
+        // NPC.AutoID starts at zero on GameServer. Protobuf omits the
+        // default actor ID 0; the positive template field is the discriminator.
+        case 408: fields=decode_message(schema,"npcrole",bytes,{2}); break;
         case 122: fields=decode_message(schema,"monster_data",bytes,{1}); break;
         case 148: case 409: case 127: case 50040: case 50051:
             remove(command,std::string(bytes.begin(),bytes.end()),map_id);
@@ -215,6 +217,7 @@ bool Population::receive(int command,std::span<const std::uint8_t> bytes,int64_t
     if (!fields) return false;
     auto row=std::make_shared<Entity>(std::move(*fields));
     if (command==147 && !catalog.contains(row->number(5))) return false;
+    if (command==408 && (row->number(1)<0 || row->number(2)<=0)) return false;
     add(command,row);
     return true;
 }
